@@ -1,6 +1,6 @@
 # UnsiGame — Sobrevive el Semestre
 
-Arcade top-down retro por oleadas para una kermés universitaria. El objetivo es sobrevivir oleadas cortas (partidas de **1 a 3 minutos**), sumar puntos y poner tres iniciales en el **Top 10**. El tono es humorístico y ligero: no hay violencia gráfica. Los enemigos son Examen Sorpresa, Tarea de Última Hora, Bug, Trámite Burocrático, Sueño de las 7am, Plática Larga, Fila, Proyector Dañado y obstáculos académicos inventados. Los ataques son sellos, jeringas de juguete, código, calculadoras conceptuales, frutas, pasta dental, formatos, votos y símbolos retro; no representan violencia real.
+Arcade top-down retro por oleadas para una kermés universitaria. El objetivo es sobrevivir oleadas cortas (partidas de **1 a 3 minutos**), sumar puntos y registrar tu nombre y carrera en el **Top 10**. El tono es humorístico y ligero: no hay violencia gráfica. Los enemigos son Examen Sorpresa, Tarea de Última Hora, Bug, Trámite Burocrático, Sueño de las 7am, Plática Larga, Fila, Proyector Dañado y obstáculos académicos inventados. Los ataques son sellos, jeringas de juguete, código, calculadoras conceptuales, frutas, pasta dental, formatos, votos y símbolos retro; no representan violencia real.
 
 - **Resolución:** 1280×720
 - **Velocidad:** 60 FPS
@@ -53,9 +53,9 @@ No hay que crear `assets/`. Si existe, sus contenidos son opcionales.
 3. **Género**: **Hombre / Mujer**. No cambia habilidades; cambia color y forma del sprite.
 4. **Carrera**: nombre, sprite propio, ataque básico, poder especial, cooldown, vida y velocidad. Flechas o WASD + ENTER.
 5. **Partida por oleadas**. Cada **5 oleadas** aparece un jefe; los jefes rotan. Jefe final en la **oleada 20+**: **El Sinodal Implacable**. Cada jefe tiene **2–3 fases**, barra de vida, diálogo retro con su nombre/apodo efectivo, ataques temáticos y cartel **¡Aprobado con 6!**.
-6. **Game Over / victoria**: puntaje, oleada alcanzada, carrera, logros, **3 iniciales**, guardado en `scores.json`, Top 10.
+6. **Game Over / victoria**: puntaje, oleada alcanzada, carrera, logros, **nombre + carrera**, guardado en `scores.json`, Top 10.
 
-En el menú, **ESC** sale. **R** reinicio rápido. **R** durante una partida reinicia inmediatamente con los mismos personajes. **R** al terminar reinicia; después de enviar iniciales, R puede reiniciar. Kermés: cada jugador puede empezar sin leer mucho.
+En el menú, **ESC** sale. **R** reinicio rápido. **R** durante una partida reinicia inmediatamente con los mismos personajes. **R** al terminar reinicia; después de enviar nombre y carrera, R puede reiniciar. En cualquier pantalla dentro del juego, **ESC** o el botón **INICIO** vuelve al inicio, pero primero pide confirmación. Kermés: cada jugador puede empezar sin leer mucho.
 
 ### Modo atracción
 
@@ -143,9 +143,9 @@ Aparecen periódicamente como NPC power-up y también pueden soltarse ocasionalm
 | Menú 2P | `2` o `C` | Shoulder buttons en menú |
 | Reinicio | `R` | — |
 | Pantalla completa | `F11` | — |
-| Salir menú | `ESC` | Botón atrás |
+| Ir al inicio | `ESC` o botón **INICIO**; confirmar | Botón atrás; confirmar |
 | Género/carrera | Flechas o WASD + ENTER | D-pad + confirmar |
-| 3 iniciales | A–Z, flechas, retroceso, ENTER | Confirmar |
+| Nombre + carrera | Nombre escrito · `TAB` · flechas · retroceso · ENTER | Confirmar |
 
 ### 2 jugadores locales
 
@@ -278,7 +278,7 @@ No incluyas nombres ni apodos reales en código ni valores por defecto. No hagas
 
 ## Puntuaciones y progreso
 
-- `scores.json` en la raíz: lista Top 10. Campos `name`, `score`, `wave`, `career`, `two_player`, `won`, `achievement`. `name` son **3 iniciales A–Z**. Se ordena por puntaje y oleada. Se recupera si falta o está dañado; las escrituras son atómicas cuando es posible.
+- `scores.json` en la raíz: lista Top 10. Campos `name`, `score`, `wave`, `career`, `two_player`, `won`, `achievement`. `name` es el **nombre del jugador** (no solo iniciales); `career` registra **de qué carrera es**. Se ordena por puntaje y oleada. Se recupera si falta o está dañado; las escrituras son atómicas cuando es posible. Las puntuaciones antiguas con iniciales siguen pudiendo leerse.
 - `data/progress.json`: `max_wave_reached`, `secrets_unlocked`, `konami_unlocked`, `achievements`.
 - `data/profesores.json`: configuración de profesores ficticios.
 - `data/README_profesores.txt`: permiso, tono y apodo.
