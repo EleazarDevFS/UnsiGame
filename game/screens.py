@@ -421,3 +421,66 @@ def draw_victory(surface: pygame.Surface, name: str, phrase: str = "¡Aprobado c
 
 def professor_display_name(entry: dict[str, Any]) -> str:
     return display_name(entry)
+
+def draw_path_choice(
+    surface: pygame.Surface,
+    elapsed: float,
+    *,
+    title: str,
+    prompt: str,
+    options: list[str],
+    selected: int,
+    wave: int = 0,
+    stage: str = "licenciatura",
+) -> None:
+    draw_background(surface, elapsed, COLORS["acento"])
+    stage_name = {"licenciatura": "Licenciatura", "maestria": "Maestría", "doctorado": "Doctorado"}.get(stage, stage.title())
+    draw_text(surface, title, (SCREEN_WIDTH // 2, 110), 54, COLORS["acento"], center=True, bold=True)
+    draw_text(surface, prompt, (SCREEN_WIDTH // 2, 175), 26, COLORS["texto"], center=True)
+    draw_text(surface, f"Semestre alcanzado: {wave} · Etapa: {stage_name}", (SCREEN_WIDTH // 2, 215), 20, COLORS["texto_dim"], center=True)
+
+    card_w = 420
+    gap = 60
+    total = len(options) * card_w + max(0, len(options) - 1) * gap
+    start_x = SCREEN_WIDTH // 2 - total // 2
+    for index, label in enumerate(options):
+        rect = pygame.Rect(start_x + index * (card_w + gap), 290, card_w, 220)
+        is_selected = index == selected
+        border = COLORS["acento"] if is_selected else COLORS["panel_claro"]
+        fill = shift_color(COLORS["panel"], 10) if is_selected else COLORS["panel"]
+        draw_panel(surface, rect, fill, border, radius=12, width=3 if is_selected else 2)
+        color = COLORS["acento"] if is_selected else COLORS["texto"]
+        draw_text(surface, label, rect.center, 34, color, center=True, bold=True)
+        if "maestr" in label.lower():
+            hint = "Sigue estudiando y sube la dificultad."
+        elif "doctor" in label.lower():
+            hint = "El reto más difícil del campus."
+        else:
+            hint = "Terminas tu run y te vas a trabajar."
+        draw_text(surface, hint, (rect.centerx, rect.bottom - 42), 17, COLORS["texto_dim"], center=True)
+
+    draw_text(surface, "Flechas/WASD para elegir · ENTER confirmar · R reiniciar", (SCREEN_WIDTH // 2, 590), 20, COLORS["texto_dim"], center=True)
+    draw_text(surface, "Si sigues estudiando, el nivel se pone más difícil.", (SCREEN_WIDTH // 2, 625), 18, COLORS["peligro"], center=True)
+    draw_scanlines(surface)
+
+
+def draw_postgrad_career(
+    surface: pygame.Surface,
+    elapsed: float,
+    careers: list[Career],
+    selected_index: int,
+    gender: str,
+    *,
+    stage: str = "maestria",
+) -> None:
+    subtitle = "Elige tu maestría (UNSIS). El siguiente nivel será más difícil." if stage == "maestria" else "Elige tu doctorado. Dificultad máxima: solo para valientes."
+    draw_career(
+        surface,
+        elapsed,
+        careers,
+        selected_index,
+        gender,
+        secrets_unlocked=True,
+        player_number=1,
+        message=subtitle,
+    )
