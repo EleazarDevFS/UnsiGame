@@ -1,0 +1,80 @@
+{
+  "nota": "Dibuja marco; encima el relleno recortado a ancho = vida%. Coordenadas ya escaladas (x4).",
+  "escala": 4,
+  "placa": [
+    416,
+    128
+  ],
+  "relleno": {
+    "x": 140,
+    "y": 64,
+    "ancho_max": 256,
+    "alto": 24
+  },
+  "relleno_critico": "usar cuando vida <= 30% (tira de 2 frames, parpadea)",
+  "carreras": [
+    {
+      "id": "odontologia",
+      "color": "#5fd6c1",
+      "relleno": "odontologia_relleno.png",
+      "marco_h": "odontologia_h_marco.png",
+      "marco_m": "odontologia_m_marco.png"
+    },
+    {
+      "id": "nutricion",
+      "color": "#7ccf5f",
+      "relleno": "nutricion_relleno.png",
+      "marco_h": "nutricion_h_marco.png",
+      "marco_m": "nutricion_m_marco.png"
+    },
+    {
+      "id": "medicina",
+      "color": "#4aa3df",
+      "relleno": "medicina_relleno.png",
+      "marco_h": "medicina_h_marco.png",
+      "marco_m": "medicina_m_marco.png"
+    },
+    {
+      "id": "informatica",
+      "color": "#8b6cf0",
+      "relleno": "informatica_relleno.png",
+      "marco_h": "informatica_h_marco.png",
+      "marco_m": "informatica_m_marco.png"
+    },
+    {
+      "id": "gobierno",
+      "color": "#4f86e0",
+      "relleno": "gobierno_relleno.png",
+      "marco_h": "gobierno_h_marco.png",
+      "marco_m": "gobierno_m_marco.png"
+    },
+    {
+      "id": "enfermeria",
+      "color": "#f2668b",
+      "relleno": "enfermeria_relleno.png",
+      "marco_h": "enfermeria_h_marco.png",
+      "marco_m": "enfermeria_m_marco.png"
+    },
+    {
+      "id": "empresariales",
+      "color": "#f5c542",
+      "relleno": "empresariales_relleno.png",
+      "marco_h": "empresariales_h_marco.png",
+      "marco_m": "empresariales_m_marco.png"
+    },
+    {
+      "id": "biomedicas",
+      "color": "#a855f7",
+      "relleno": "biomedicas_relleno.png",
+      "marco_h": "biomedicas_h_marco.png",
+      "marco_m": "biomedicas_m_marco.png"
+    },
+    {
+      "id": "administracion",
+      "color": "#e0485f",
+      "relleno": "administracion_relleno.png",
+      "marco_h": "administracion_h_marco.png",
+      "marco_m": "administracion_m_marco.png"
+    }
+  ]
+}

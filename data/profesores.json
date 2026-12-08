@@ -1,0 +1,133 @@
+{
+  "jefes": [
+    {
+      "id": "pvalor",
+      "nombre": "Dr. P-Valor",
+      "apodo_personalizado": "",
+      "frase": "Esto es significativo... para reprobarte.",
+      "color": "#7ED6A5",
+      "vida": 430,
+      "ataques": ["gauss", "desviacion", "tabla"],
+      "velocidad": 62,
+      "ataque_velocidad": 1.55,
+      "fases": 3,
+      "valor": 500
+    },
+    {
+      "id": "segfault",
+      "nombre": "Maestro Segfault",
+      "apodo_personalizado": "",
+      "frase": "Compila a la primera, si puedes.",
+      "color": "#7AA2FF",
+      "vida": 470,
+      "ataques": ["bugs", "punteros_nulos", "ciclos_infinitos"],
+      "velocidad": 82,
+      "ataque_velocidad": 1.75,
+      "fases": 3,
+      "valor": 550
+    },
+    {
+      "id": "formula",
+      "nombre": "Prof. Fórmula",
+      "apodo_personalizado": "",
+      "frase": "Y esto va en el examen.",
+      "color": "#FFD166",
+      "vida": 520,
+      "ataques": ["formulas_espiral", "examen_sorpresa"],
+      "velocidad": 58,
+      "ataque_velocidad": 1.45,
+      "fases": 3,
+      "valor": 600
+    },
+    {
+      "id": "burocracia",
+      "nombre": "Directora Burocracia",
+      "apodo_personalizado": "",
+      "frase": "Falta una copia de su copia.",
+      "color": "#C9A0FF",
+      "vida": 560,
+      "ataques": ["formatos", "sellos", "filas"],
+      "velocidad": 54,
+      "ataque_velocidad": 1.65,
+      "fases": 2,
+      "valor": 650
+    },
+    {
+      "id": "sinodal",
+      "nombre": "El Sinodal Implacable",
+      "apodo_personalizado": "",
+      "frase": "Ya revisé todo. Suspendido.",
+      "color": "#FF8FAB",
+      "vida": 1100,
+      "ataques": [
+        "gauss",
+        "desviacion",
+        "tabla",
+        "bugs",
+        "punteros_nulos",
+        "ciclos_infinitos",
+        "formulas_espiral",
+        "examen_sorpresa",
+        "formatos",
+        "sellos",
+        "filas"
+      ],
+      "velocidad": 72,
+      "ataque_velocidad": 1.25,
+      "fases": 3,
+      "valor": 1200
+    }
+  ],
+  "aliados": [
+    {
+      "id": "buena_onda",
+      "nombre": "Profe Buena Onda",
+      "apodo_personalizado": "",
+      "frase": "¡Ánimo! Hoy también se aprende.",
+      "color": "#FFD166",
+      "efecto": "invulnerable",
+      "duracion": 5,
+      "valor": 1
+    },
+    {
+      "id": "cafe",
+      "nombre": "Profe Café",
+      "apodo_personalizado": "",
+      "frase": "Café servido; pégale con energía.",
+      "color": "#C58A4B",
+      "efecto": "curacion_velocidad",
+      "duracion": 6,
+      "valor": 1
+    },
+    {
+      "id": "querida",
+      "nombre": "Maestra Querida",
+      "apodo_personalizado": "",
+      "frase": "¡Eres capaz! Un respiro y sigue.",
+      "color": "#FF8FAB",
+      "efecto": "curacion_total",
+      "duracion": 0,
+      "valor": 1
+    },
+    {
+      "id": "chispa",
+      "nombre": "Maestra Chispa",
+      "apodo_personalizado": "",
+      "frase": "¡Chispa! Tu poder se duplica.",
+      "color": "#FF9C63",
+      "efecto": "doble_dano",
+      "duracion": 10,
+      "valor": 10
+    },
+    {
+      "id": "asesor",
+      "nombre": "Asesor de Tesis",
+      "apodo_personalizado": "",
+      "frase": "Un escudo mientras pulimos tu avance.",
+      "color": "#76DECC",
+      "efecto": "escudo",
+      "duracion": 8,
+      "valor": 1
+    }
+  ]
+}

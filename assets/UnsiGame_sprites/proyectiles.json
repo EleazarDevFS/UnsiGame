@@ -1,0 +1,165 @@
+{
+  "nota": "Los proyectiles miran hacia la DERECHA; rota con pygame.transform.rotate. Frames en tira horizontal.",
+  "proyectiles": [
+    {
+      "carrera": "odontologia",
+      "archivo": "proyectiles/odontologia_pasta.png",
+      "frames": 2,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "nutricion",
+      "archivo": "proyectiles/nutricion_manzana.png",
+      "frames": 2,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "nutricion",
+      "archivo": "proyectiles/nutricion_naranja.png",
+      "frames": 2,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "nutricion",
+      "archivo": "proyectiles/nutricion_pera.png",
+      "frames": 2,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "medicina",
+      "archivo": "proyectiles/medicina_estetoscopio.png",
+      "frames": 2,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "informatica",
+      "archivo": "proyectiles/informatica_codigo.png",
+      "frames": 2,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "gobierno",
+      "archivo": "proyectiles/gobierno_boleta.png",
+      "frames": 2,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "enfermeria",
+      "archivo": "proyectiles/enfermeria_jeringa.png",
+      "frames": 2,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "empresariales",
+      "archivo": "proyectiles/empresariales_moneda.png",
+      "frames": 4,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "biomedicas",
+      "archivo": "proyectiles/biomedicas_probeta.png",
+      "frames": 2,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "administracion",
+      "archivo": "proyectiles/administracion_sello.png",
+      "frames": 2,
+      "frame_w": 64,
+      "frame_h": 64
+    }
+  ],
+  "impactos": [
+    {
+      "carrera": "odontologia",
+      "archivo": "impactos/odontologia_impacto.png",
+      "frames": 3,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "nutricion",
+      "archivo": "impactos/nutricion_impacto.png",
+      "frames": 3,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "medicina",
+      "archivo": "impactos/medicina_impacto.png",
+      "frames": 3,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "informatica",
+      "archivo": "impactos/informatica_impacto.png",
+      "frames": 3,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "gobierno",
+      "archivo": "impactos/gobierno_impacto.png",
+      "frames": 3,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "enfermeria",
+      "archivo": "impactos/enfermeria_impacto.png",
+      "frames": 3,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "empresariales",
+      "archivo": "impactos/empresariales_impacto.png",
+      "frames": 3,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "biomedicas",
+      "archivo": "impactos/biomedicas_impacto.png",
+      "frames": 3,
+      "frame_w": 64,
+      "frame_h": 64
+    },
+    {
+      "carrera": "administracion",
+      "archivo": "impactos/administracion_impacto.png",
+      "frames": 3,
+      "frame_w": 64,
+      "frame_h": 64
+    }
+  ],
+  "efectos": [
+    {
+      "id": "medicina_tajo",
+      "archivo": "efectos/medicina_tajo.png",
+      "frames": 3,
+      "frame_w": 128,
+      "frame_h": 128,
+      "uso": "ataque en area de Medicina"
+    },
+    {
+      "id": "biomedicas_charco",
+      "archivo": "efectos/biomedicas_charco.png",
+      "frames": 2,
+      "frame_w": 128,
+      "frame_h": 64,
+      "uso": "charco danino de Biomedicas"
+    }
+  ]
+}
