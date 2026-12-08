@@ -455,6 +455,7 @@ def draw_sprite(
         career = career_by_id(career)
     gender_key = "m" if gender == "m" else "h"
     cx, cy = center
+    half = size // 2
     sprite_image = _load_optional_sprite(career.id, gender_key)
     if sprite_image is None and use_ship:
         sprite_image = _load_ship_sprite()
@@ -538,8 +539,11 @@ def draw_sprite(
     if invulnerable:
         pygame.draw.circle(surface, (255, 244, 150), center, half + 7 if sprite_image is None else size // 2 + 7, 1)
     if speed:
+        # Poder activo en ambos lados, no solo en el lado izquierdo.
         pygame.draw.line(surface, (255, 209, 102), (cx - half - 5, cy - 5), (cx - half + 3, cy - 5), 2)
         pygame.draw.line(surface, (255, 209, 102), (cx - half - 7, cy + 3), (cx - half + 1, cy + 3), 2)
+        pygame.draw.line(surface, (255, 209, 102), (cx + half + 5, cy - 5), (cx + half - 3, cy - 5), 2)
+        pygame.draw.line(surface, (255, 209, 102), (cx + half + 7, cy + 3), (cx + half - 1, cy + 3), 2)
     if damage:
         pygame.draw.circle(surface, (255, 156, 99), center, half + 5 if sprite_image is None else size // 2 + 5, 1)
     if slowed:
