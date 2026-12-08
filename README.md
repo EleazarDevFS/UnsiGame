@@ -1,6 +1,6 @@
 # UnsiGame — Sobrevive el Semestre
 
-Arcade top-down retro por oleadas para una kermés universitaria. El objetivo es sobrevivir oleadas cortas (partidas de **1 a 3 minutos**), sumar puntos y registrar tu nombre y carrera en el **Top 10**. El tono es humorístico y ligero: no hay violencia gráfica. Los enemigos son Examen Sorpresa, Tarea de Última Hora, Bug, Trámite Burocrático, Sueño de las 7am, Plática Larga, Fila, Proyector Dañado y obstáculos académicos inventados. Los ataques son sellos, jeringas de juguete, código, calculadoras conceptuales, frutas, pasta dental, formatos, votos y símbolos retro; no representan violencia real.
+Arcade top-down retro por oleadas. El objetivo es sobrevivir oleadas cortas (partidas de **1 a 3 minutos**), sumar puntos y registrar tu nombre y carrera en el **Top 10**. El tono es humorístico y ligero: no hay violencia gráfica. Los enemigos son Examen Sorpresa, Tarea de Última Hora, Bug, Trámite Burocrático, Sueño de las 7am, Plática Larga, Fila, Proyector Dañado y obstáculos académicos inventados. Los ataques son sellos, jeringas de juguete, código, calculadoras conceptuales, frutas, pasta dental, formatos, votos y símbolos retro; no representan violencia real.
 
 - **Resolución:** 1280×720
 - **Velocidad:** 60 FPS
