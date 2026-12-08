@@ -43,6 +43,8 @@ from game.screens import (
     draw_postgrad_career,
     draw_scanlines,
     draw_title,
+    draw_level,
+    draw_mode_selection,
     home_button_rect,
     home_confirm_no_rect,
     home_confirm_yes_rect,
@@ -58,6 +60,8 @@ GAME_OVER = "game_over"
 ATTRACT = "attract"
 PATH_CHOICE = "path_choice"
 POSTGRAD_CAREER = "postgrad_career"
+LEVEL = "level"
+MODE_SELECTION = "mode_selection"
 
 CONFIRM_KEYS = {pygame.K_RETURN, pygame.K_KP_ENTER}
 LEFT_KEYS = {pygame.K_LEFT, pygame.K_a}
@@ -107,6 +111,17 @@ class UnsiGame:
         self.path_choice_title = ""
         self.path_choice_prompt = ""
         self.postgrad_stage = "maestria"  # maestria | doctorado
+        # Nuevo: nivel de juego al inicio.
+        self.level_index = 0
+        self.level_options: list[tuple[str, str]] = []
+        self.level_title = ""
+        self.level_prompt = ""
+        self.level_stage = "licenciatura"  # licenciatura | maestria | doctorado
+        # Modo de juego.
+        self.mode_index = 0
+        self.mode_options: list[tuple[str, str]] = []
+        self.mode_title = ""
+        self.mode_prompt = ""
 
         # Resultado para Game Over / ranking.
         self.final_score = 0
@@ -193,6 +208,14 @@ class UnsiGame:
         self.active_gender = "h"
         self.gender_index = 0
         self.career_index = 0
+        self.level_index = 0
+        self.level_options = []
+        self.level_title = ""
+        self.level_prompt = ""
+        self.mode_index = 0
+        self.mode_options = []
+        self.mode_title = ""
+        self.mode_prompt = ""
         self.state = GENDER
         self.message = ""
         play("confirm")
@@ -245,6 +268,8 @@ class UnsiGame:
         self.wave_game = WaveGame(player_specs, two_player=self.two_player)
         self.wave_game.keyboard_only = True
         self.wave_game.mouse_pos = pygame.Vector2(pygame.mouse.get_pos())
+        # Aplicar el nivel de juego seleccionado al inicio.
+        self.wave_game.path_stage = self.level_stage
         self.state = GAME
         self.message = ""
         play("wave")
@@ -444,18 +469,58 @@ class UnsiGame:
             self._handle_confirm_home_event(event)
             return
 
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.state != TITLE_STATE and home_button_rect().collidepoint(event.pos):
-                self.request_home()
-                return
+        # Solo procesar clics de mouse en pantallas de selección (no durante el juego)
+        if self.state != GAME or self.wave_game is None:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                # Primero verificamos los botones de modo/nivel (están al final de la pantalla)
+                clicked = False
+                
+                if self.state == MODE_SELECTION:
+                    # Botones de navegación en modo selección - puestos abajo
+                    back_rect = pygame.Rect(50, SCREEN_HEIGHT - 60, 120, 38)
+                    forward_rect = pygame.Rect(SCREEN_WIDTH - 170, SCREEN_HEIGHT - 60, 120, 38)
+                    if back_rect.collidepoint(event.pos):
+                        self.state = GENDER
+                        play("back")
+                        clicked = True
+                    elif forward_rect.collidepoint(event.pos):
+                        choice = self.mode_options[self.mode_index][0]
+                        if choice == "historia":
+                            self.state = CAREER
+                        else:
+                            self.state = LEVEL
+                            self._init_level_options()
+                        play("confirm")
+                        clicked = True
+                
+                if self.state == LEVEL and not clicked:
+                    # Botones de navegación en nivel selection - puestos abajo
+                    back_rect = pygame.Rect(50, SCREEN_HEIGHT - 60, 120, 38)
+                    forward_rect = pygame.Rect(SCREEN_WIDTH - 170, SCREEN_HEIGHT - 60, 120, 38)
+                    if back_rect.collidepoint(event.pos):
+                        self.state = MODE_SELECTION
+                        play("back")
+                        clicked = True
+                    elif forward_rect.collidepoint(event.pos):
+                        choice = self.level_options[self.level_index][0]
+                        self.level_stage = choice
+                        self.state = CAREER
+                        play("confirm")
+                        clicked = True
+                
+                # Botón de home solo si no fue un clic en modo/nivel
+                if not clicked and self.state != TITLE_STATE and home_button_rect().collidepoint(event.pos):
+                    self.request_home()
+                    clicked = True
 
         self.note_activity()
-        if event.type == pygame.MOUSEMOTION and self.wave_game is not None:
+        # Durante el juego, el mouse solo mueve la posición pero no controle al jugador
+        # (se mantiene keyboard_only = True por defecto)
+        if event.type == pygame.MOUSEMOTION and self.wave_game is not None and self.state == GAME:
             self.wave_game.mouse_pos = pygame.Vector2(event.pos)
-            self.wave_game.keyboard_only = False
-        if event.type == pygame.MOUSEBUTTONDOWN and self.wave_game is not None:
-            self.wave_game.mouse_pos = pygame.Vector2(event.pos)
-            self.wave_game.keyboard_only = False
+        if event.type == pygame.MOUSEBUTTONDOWN and self.wave_game is not None and self.state == GAME:
+            # Durante el juego, click del mouse no hace nada paraforzar teclado
+            pass
 
         if event.type == pygame.KEYDOWN:
             if self.state == GAME_OVER:
@@ -488,6 +553,9 @@ class UnsiGame:
         if self.state == GENDER:
             self._handle_gender_key(event)
             return
+        if self.state == MODE_SELECTION:
+            self._handle_mode_key(event)
+            return
         if self.state == CAREER:
             self._handle_career_key(event)
             return
@@ -496,6 +564,9 @@ class UnsiGame:
             return
         if self.state == POSTGRAD_CAREER:
             self._handle_postgrad_career_key(event)
+            return
+        if self.state == LEVEL:
+            self._handle_level_key(event)
             return
         if self.state == GAME:
             self._handle_game_key(event)
@@ -582,10 +653,86 @@ class UnsiGame:
             play("select", 0.4)
         elif event.key in CONFIRM_KEYS:
             self.choose_gender("m" if self.gender_index == 1 else "h")
+            self.state = MODE_SELECTION
+            self._init_mode_options()
         elif event.key in {pygame.K_h, pygame.K_m}:
             choose_m = event.key == pygame.K_m
             self.gender_index = 1 if choose_m else 0
             self.choose_gender("m" if choose_m else "h")
+            self.state = MODE_SELECTION
+            self._init_mode_options()
+
+    def _init_level_options(self) -> None:
+        self.level_options = [
+            ("licenciatura", "Licenciatura"),
+            ("maestria", "Maestría"),
+            ("doctorado", "Doctorado"),
+        ]
+        self.level_index = 0
+        self.level_title = "¡Elige tu nivel de juego!"
+        self.level_prompt = "Selecciona la dificultad con la que quieres comenzar:"
+
+    def _handle_level_key(self, event: pygame.event.Event) -> None:
+        if event.type != pygame.KEYDOWN:
+            return
+        if event.key == pygame.K_ESCAPE:
+            self.request_home()
+            return
+        if event.key in LEFT_KEYS or event.key in UP_KEYS:
+            # Mover entre opciones (Doctorado <-> Maestría <-> Licenciatura),
+            # pero SIN cambiar de estado con teclado
+            self.level_index = (self.level_index - 1) % len(self.level_options)
+            play("select", 0.4)
+            return
+        elif event.key in RIGHT_KEYS or event.key in DOWN_KEYS:
+            self.level_index = (self.level_index + 1) % len(self.level_options)
+            play("select", 0.4)
+        elif event.key in CONFIRM_KEYS:
+            choice = self.level_options[self.level_index][0]
+            self.level_stage = choice
+            self.state = CAREER
+            play("confirm")
+        elif event.key in {pygame.K_h, pygame.K_m}:
+            choose_m = event.key == pygame.K_m
+            self.level_index = 1 if choose_m else 0
+            # No aplicamos género aquí; el género ya fue elegido.
+
+    def _init_mode_options(self) -> None:
+        self.mode_options = [
+            ("historia", "Historia"),
+            ("nivel", "Escoger nivel"),
+        ]
+        self.mode_index = 0
+        self.mode_title = "¡Elige el modo de juego!"
+        self.mode_prompt = "Selecciona cómo quieres jugar:"
+
+    def _handle_mode_key(self, event: pygame.event.Event) -> None:
+        if event.type != pygame.KEYDOWN:
+            return
+        if event.key == pygame.K_ESCAPE:
+            self.request_home()
+            return
+        if event.key in LEFT_KEYS or event.key in UP_KEYS:
+            # Mover entre opciones (Historia <-> Nivel), pero SIN volver atrás con teclado
+            self.mode_index = (self.mode_index - 1) % len(self.mode_options)
+            play("select", 0.4)
+            return
+        elif event.key in RIGHT_KEYS or event.key in DOWN_KEYS:
+            self.mode_index = (self.mode_index + 1) % len(self.mode_options)
+            play("select", 0.4)
+        elif event.key in CONFIRM_KEYS:
+            choice = self.mode_options[self.mode_index][0]
+            if choice == "historia":
+                self.state = CAREER
+                play("confirm")
+            elif choice == "nivel":
+                self.state = LEVEL
+                self._init_level_options()
+                play("confirm")
+        elif event.key in {pygame.K_h, pygame.K_m}:
+            choose_m = event.key == pygame.K_m
+            self.mode_index = 1 if choose_m else 0
+            # No aplicamos género aquí; el género ya fue elegido.
 
     def _handle_career_key(self, event: pygame.event.Event) -> None:
         if event.type != pygame.KEYDOWN:
@@ -874,6 +1021,24 @@ class UnsiGame:
                 selected_index=self.career_index,
                 gender=self.active_gender,
                 stage=self.postgrad_stage,
+            )
+        elif self.state == MODE_SELECTION:
+            draw_mode_selection(
+                screen,
+                self.elapsed,
+                self.mode_index,
+                player_number=self.player_number,
+                player_name=self.player_name,
+                message=self.message,
+            )
+        elif self.state == LEVEL:
+            draw_level(
+                screen,
+                self.elapsed,
+                self.level_index,
+                player_number=self.player_number,
+                player_name=self.player_name,
+                message=self.message,
             )
         elif self.state == GAME and self.wave_game is not None:
             self.wave_game.draw(screen, self.wave_game.shake_offset)
