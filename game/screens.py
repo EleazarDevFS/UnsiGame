@@ -226,6 +226,135 @@ def draw_gender(
     draw_scanlines(surface)
 
 
+def draw_level(
+    surface: pygame.Surface,
+    elapsed: float,
+    selected_index: int,
+    *,
+    player_number: int = 1,
+    player_name: str = "J1",
+    message: str = "",
+) -> None:
+    draw_background(surface, elapsed, COLORS["acento2"])
+    draw_text(surface, f"JUGADOR {player_number}" if player_number else "JUGADOR", (SCREEN_WIDTH // 2, 86), 24, COLORS["acento2"], center=True, bold=True)
+    draw_text(surface, "Elige el nivel de juego", (SCREEN_WIDTH // 2, 142), 48, COLORS["texto"], center=True, bold=True)
+    draw_text(surface, "Selecciona la dificultad con la que quieres comenzar.", (SCREEN_WIDTH // 2, 198), 22, COLORS["texto_dim"], center=True)
+    options = [("licenciatura", "Licenciatura"), ("maestria", "Maestría"), ("doctorado", "Doctorado")]
+    # Tarjetas más pequeñas y centradas - tamaño ajustado
+    card_width = 340
+    card_height = 240
+    gap = 35
+    total = len(options) * card_width + max(0, len(options) - 1) * gap
+    start_x = SCREEN_WIDTH // 2 - total // 2
+    start_y = 220  # Más centrado en la pantalla
+    for index, (level, label) in enumerate(options):
+        rect = pygame.Rect(start_x + index * (card_width + gap), start_y, card_width, card_height)
+        selected = index == selected_index
+        border = COLORS["acento"] if selected else COLORS["panel_claro"]
+        fill = shift_color(COLORS["panel"], 10) if selected else COLORS["panel"]
+        draw_panel(surface, rect, fill, border, radius=12, width=3 if selected else 2)
+        color = COLORS["acento"] if selected else COLORS["texto"]
+        # Nombre de la dificultad - más arriba
+        draw_text(surface, label, (rect.centerx, rect.top + 20), 30, color, center=True, bold=True)
+        # Personaje/sprite para cada nivel - tamaño grande y centrado
+        sprite_size = 80
+        # Centro el sprite horizontalmente con margen izquierdo de 20px
+        sprite_x = rect.left + 20
+        # Centro verticalmente: top + (card_height - sprite_size) // 2
+        sprite_y = rect.top + (card_height - sprite_size) // 2
+        if level == "licenciatura":
+            # Profe para licenciatura
+            draw_sprite(surface, "informatica", "h", (sprite_x, sprite_y), sprite_size, phase=elapsed)
+            hint = "Ritmo normal. Semestres 1-10."
+        elif level == "maestria":
+            # Profe para maestría
+            draw_sprite(surface, "buena_onda", "h", (sprite_x, sprite_y), sprite_size, phase=elapsed)
+            hint = "Moderado. Sube de nivel tras la maestría."
+        else:
+            # Profe para doctorado
+            draw_sprite(surface, "cafe", "h", (sprite_x, sprite_y), sprite_size, phase=elapsed)
+            hint = "Extremo. Solo para los valientes."
+        # Pista bajo el sprite - ajustada la posición
+        draw_text(surface, hint, (rect.centerx, rect.top + sprite_size + 15), 18, COLORS["texto_dim"], center=True)
+        controles_text = "Flechas / WASD + ENTER"
+        draw_text(surface, controles_text, (rect.centerx, rect.bottom - 20), 15, COLORS["texto_dim"], center=True)
+        # Nombre del jugador abajo - ajustado
+        draw_text(surface, f"Jugador: {player_name}", (rect.centerx, rect.bottom - 15), 15, COLORS["texto_dim"], center=True)
+    # Botones de navegación inferior - Texto centrado verticalmente en las tarjetas
+    # El texto principal está más abajo, estos botones tienen su propio área
+    nav_y = SCREEN_HEIGHT - 40
+    draw_text(surface, "ENTER confirmar · ESC / INICIO volver al inicio", (SCREEN_WIDTH // 2, nav_y), 17, COLORS["texto_dim"], center=True)
+    if message:
+        draw_text(surface, message, (SCREEN_WIDTH // 2, nav_y - 30), 18, COLORS["acento"], center=True)
+    draw_scanlines(surface)
+
+
+def draw_mode_selection(
+    surface: pygame.Surface,
+    elapsed: float,
+    selected_index: int,
+    *,
+    player_number: int = 1,
+    player_name: str = "J1",
+    message: str = "",
+) -> None:
+    draw_background(surface, elapsed, COLORS["acento2"])
+    draw_text(surface, f"JUGADOR {player_number}" if player_number else "JUGADOR", (SCREEN_WIDTH // 2, 86), 24, COLORS["acento2"], center=True, bold=True)
+    draw_text(surface, "Elige el modo de juego", (SCREEN_WIDTH // 2, 142), 48, COLORS["texto"], center=True, bold=True)
+    draw_text(surface, "Selecciona cómo quieres jugar.", (SCREEN_WIDTH // 2, 198), 22, COLORS["texto_dim"], center=True)
+    options = [("historia", "Historia"), ("nivel", "Escoger nivel")]
+    # Tarjetas más pequeñas y centradas
+    card_width = 320
+    card_height = 200
+    gap = 40
+    total = len(options) * card_width + max(0, len(options) - 1) * gap
+    start_x = SCREEN_WIDTH // 2 - total // 2
+    start_y = 230
+    for index, (mode, label) in enumerate(options):
+        rect = pygame.Rect(start_x + index * (card_width + gap), start_y, card_width, card_height)
+        selected = index == selected_index
+        border = COLORS["acento"] if selected else COLORS["panel_claro"]
+        fill = shift_color(COLORS["panel"], 10) if selected else COLORS["panel"]
+        draw_panel(surface, rect, fill, border, radius=10, width=3 if selected else 2)
+        color = COLORS["acento"] if selected else COLORS["texto"]
+        # Nombre del modo
+        draw_text(surface, label, (rect.centerx, rect.top + 18), 28, color, center=True, bold=True)
+        # Personaje/sprite para cada modo - tamaño aumentado
+        sprite_size = 70
+        # Centro horizontalmente con margen de 15px
+        sprite_x = rect.left + 15
+        # Centro verticalmente: rect.top + (rect.height - sprite_size) // 2
+        sprite_y = rect.top + (rect.height - sprite_size) // 2
+        if mode == "historia":
+            # Profe Buena Onda para el modo historia
+            draw_sprite(surface, "buena_onda", "h", (sprite_x, sprite_y), sprite_size, phase=elapsed)
+            hint = "Historia completa con tus carreras favoritas."
+        else:
+            # Profe Café para el modo nivel
+            draw_sprite(surface, "cafe", "h", (sprite_x, sprite_y), sprite_size, phase=elapsed)
+            hint = "Elige licenciatura, maestría o doctorado."
+        # Pista bajo el sprite
+        draw_text(surface, hint, (rect.centerx, rect.top + sprite_size + 18), 17, COLORS["texto_dim"], center=True)
+        controles_text = "Flechas / WASD + ENTER"
+        draw_text(surface, controles_text, (rect.centerx, rect.bottom - 25), 13, COLORS["texto_dim"], center=True)
+        # Nombre del jugador
+        draw_text(surface, f"Jugador: {player_name}", (rect.centerx, rect.bottom - 12), 13, COLORS["texto_dim"], center=True)
+    # Botones de navegación inferior - Texto centrado verticalmente
+    button_height = 34
+    button_top = SCREEN_HEIGHT - 55
+    back_rect = pygame.Rect(50, button_top, 110, button_height)
+    forward_rect = pygame.Rect(SCREEN_WIDTH - 160, button_top, 110, button_height)
+    draw_panel(surface, back_rect, COLORS["panel"], COLORS["acento"], radius=6, width=2)
+    # Centro vertical: button_top + (button_height - text_height) // 2
+    draw_text(surface, "ATRÁS", (back_rect.centerx, button_top + 8), 14, COLORS["acento"], center=True, bold=True)
+    draw_panel(surface, forward_rect, COLORS["panel"], COLORS["acento"], radius=6, width=2)
+    draw_text(surface, "JUGAR", (forward_rect.centerx, button_top + 8), 14, COLORS["acento"], center=True, bold=True)
+    draw_text(surface, "Flechas / WASD mover · ENTER seleccionar", (SCREEN_WIDTH // 2, SCREEN_HEIGHT - 28), 15, COLORS["texto_dim"], center=True)
+    if message:
+        draw_text(surface, message, (SCREEN_WIDTH // 2, 665), 18, COLORS["acento"], center=True)
+    draw_scanlines(surface)
+
+
 def draw_career(
     surface: pygame.Surface,
     elapsed: float,
