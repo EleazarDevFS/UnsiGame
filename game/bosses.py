@@ -522,6 +522,28 @@ def draw_boss_health(surface: pygame.Surface, boss: Boss, rect: pygame.Rect) -> 
     pygame.draw.rect(surface, COLORS["texto"], bar, 1)
 
 
+def draw_ally_dialog(surface: pygame.Surface, dialog: BossDialog, arena: pygame.Rect) -> None:
+    """Aviso compacto y discreto de ayuda de aliado, sin tapar el centro del arena."""
+    if dialog.timer <= 0:
+        return
+    ratio = max(0.0, min(1.0, dialog.timer / dialog.max_timer)) if dialog.max_timer else 0.0
+    box_width = min(420, arena.width - 48)
+    box = pygame.Rect(0, 0, box_width, 52)
+    box.centerx = arena.centerx
+    box.top = arena.top + 8
+    draw_panel(surface, box, COLORS["panel"], COLORS["panel_claro"], radius=5, width=1)
+
+    tag_x = box.left + 10
+    name_x = box.left + 74
+    draw_text(surface, "ALIADO", (tag_x, box.top + 7), 12, COLORS["acento"], bold=True)
+    draw_text(surface, dialog.name, (name_x, box.top + 4), 15, COLORS["texto"], bold=True)
+    draw_text(surface, "Recibirás ayuda", (name_x, box.top + 24), 12, COLORS["texto_dim"])
+
+    timer_track = pygame.Rect(box.left + 10, box.bottom - 7, box.width - 20, 3)
+    pygame.draw.rect(surface, COLORS["sombra"], timer_track)
+    pygame.draw.rect(surface, COLORS["acento2"], pygame.Rect(timer_track.left, timer_track.top, int(timer_track.width * ratio), timer_track.height))
+
+
 def draw_boss_dialog(surface: pygame.Surface, dialog: BossDialog, arena: pygame.Rect) -> None:
     """Cuadro de diálogo retro al aparecer; incluye apodo efectivo."""
     if dialog.timer <= 0:

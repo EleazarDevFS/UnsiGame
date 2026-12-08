@@ -9,7 +9,7 @@ from typing import Any
 import pygame
 
 from .allies import Ally, spawn_ally
-from .bosses import BossDialog, draw_boss_dialog, draw_boss_health, make_boss
+from .bosses import BossDialog, draw_ally_dialog, draw_boss_dialog, draw_boss_health, make_boss
 from .characters import draw_sprite
 from .config import COLORS, SCREEN_HEIGHT, SCREEN_WIDTH
 from .effects import draw_panel, draw_text, shift_color
@@ -746,8 +746,9 @@ class WaveGame:
             if hit:
                 continue
             if self.boss is not None and (self.boss.pos - projectile.pos).length() <= self.boss.radius + projectile.radius:
+                boss_pos = self.boss.pos.copy()
                 self._damage_boss(projectile.damage, self._scorer_for_projectile(projectile))
-                self._spawn_projectile_impact(projectile, self.boss.pos)
+                self._spawn_projectile_impact(projectile, boss_pos)
                 if projectile.kind == "probeta":
                     self._probeta_spawn_zone(projectile)
                 if projectile in self.player_projectiles:
@@ -921,7 +922,7 @@ class WaveGame:
             draw_text(surface, "¡Aprobado con 6!", (banner.centerx, banner.top + 22), 32, COLORS["acento"], center=True, bold=True)
             draw_text(surface, self.victory_banner_name, (banner.centerx, banner.top + 58), 21, COLORS["texto"], center=True)
         if self.ally_dialog:
-            draw_boss_dialog(surface, self.ally_dialog, self.arena.move(0, 125))
+            draw_ally_dialog(surface, self.ally_dialog, self.arena)
 
     def _draw_player_status(self, surface: pygame.Surface, hud: pygame.Rect) -> None:
         """Barras de vida + especial compactas dentro del HUD superior."""
