@@ -171,7 +171,7 @@ class Boss:
         if self.touch_timer <= 0:
             for player in players:
                 if (player.pos - self.pos).length() < player.radius + self.radius:
-                    game.hurt_player(player, 1, source="jefe")
+                    game.hurt_player(player, 1, source=self.display_name())
                     game.effects.add_shake(1.2)
                     self.touch_timer = 0.75
             if self.touch_timer <= 0:
@@ -230,6 +230,7 @@ class Boss:
                 color=color or self.color,
                 life=life,
                 bounces=bounces,
+                source_name=self.display_name(),
             )
         )
 
@@ -288,6 +289,7 @@ class Boss:
                         kind="tabla",
                         active_after=0.72,
                         source_index=-1,
+                        source_name=self.display_name(),
                     )
                 )
         elif attack == "bugs":

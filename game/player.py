@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 import pygame
 
 from .characters import Career, career_by_id, draw_health_bar, draw_sprite
+from .config import COLORS
 from .projectiles import Projectile
 
 
@@ -36,6 +37,8 @@ class Player:
     facing: pygame.Vector2 = field(default_factory=lambda: pygame.Vector2(1, 0))
     phase: float = 0.0
     hurt_flash: float = 0.0
+    death_source: str = ""
+    death_message: str = ""
 
     @classmethod
     def create(
@@ -123,6 +126,8 @@ class Player:
         self.invuln_timer = max(self.invuln_timer, 3.0)
         self.shield = True
         self.hurt_flash = 0.3
+        self.death_source = ""
+        self.death_message = ""
 
     def _aim_vector(self, target_pos: pygame.Vector2) -> pygame.Vector2:
         direction = target_pos - self.pos
@@ -236,6 +241,10 @@ class Player:
         center = (int(self.pos.x + offset[0]), int(self.pos.y + offset[1]))
         if not self.alive:
             pygame.draw.circle(surface, (90, 95, 115), center, int(self.radius), 1)
+            pygame.draw.line(surface, COLORS["peligro"], (center[0] - 7, center[1] - 7), (center[0] + 7, center[1] + 7), 2)
+            pygame.draw.line(surface, COLORS["peligro"], (center[0] - 7, center[1] + 7), (center[0] + 7, center[1] - 7), 2)
+            message = self.death_message or f"{self.name} murió por causa desconocida"
+            draw_text(surface, message, (center[0], center[1] - int(self.radius) - 24), 14, COLORS["peligro"], center=True, bold=True)
             return
         draw_sprite(
             surface,

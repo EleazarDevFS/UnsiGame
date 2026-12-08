@@ -1,6 +1,6 @@
 {
-  "max_wave_reached": 9,
-  "secrets_unlocked": false,
+  "max_wave_reached": 10,
+  "secrets_unlocked": true,
   "konami_unlocked": false,
   "achievements": []
 }

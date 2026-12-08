@@ -81,6 +81,7 @@ class Projectile:
     hit_ids: set[int] = field(default_factory=set)
     source_index: int = -1
     sprite_variant: int = 0
+    source_name: str = ""
 
     def __post_init__(self) -> None:
         self.max_life = self.life
@@ -193,6 +194,7 @@ class DamageZone:
     tick_timer: float = 0.0
     tick_interval: float = 0.25
     source_index: int = -1
+    source_name: str = ""
 
     def update(self, dt: float) -> bool:
         self.elapsed += dt
@@ -206,6 +208,27 @@ class DamageZone:
     def draw(self, surface: pygame.Surface, offset: tuple[int, int] = (0, 0)) -> None:
         center = (int(self.pos.x + offset[0]), int(self.pos.y + offset[1]))
         radius = int(self.radius)
+        if self.kind == "tabla" and self.affects == "players":
+            danger_red = (255, 38, 55)
+            telegraph = self.elapsed < self.active_after
+            pulse = int(math.sin(self.elapsed * 9) * 3)
+            alpha_surface = pygame.Surface((radius * 2 + 14, radius * 2 + 14), pygame.SRCALPHA)
+            local_center = (radius + 7, radius + 7)
+            fill_alpha = 55 if telegraph else 105
+            ring_alpha = 235 if not telegraph else 180
+            pygame.draw.circle(alpha_surface, (*danger_red, fill_alpha), local_center, radius)
+            pygame.draw.circle(alpha_surface, (*danger_red, ring_alpha), local_center, radius + pulse, 3 if not telegraph else 2)
+            pygame.draw.circle(alpha_surface, (*danger_red, ring_alpha), local_center, max(4, radius - 5), 1)
+            # Marcas de peligro y centro para distinguirla del suelo del GIF.
+            pygame.draw.line(alpha_surface, (*danger_red, ring_alpha), (local_center[0] - 8, local_center[1]), (local_center[0] + 8, local_center[1]), 2)
+            pygame.draw.line(alpha_surface, (*danger_red, ring_alpha), (local_center[0], local_center[1] - 8), (local_center[0], local_center[1] + 8), 2)
+            surface.blit(alpha_surface, (center[0] - radius - 7, center[1] - radius - 7))
+            if telegraph:
+                inner = max(3, int(radius * self.elapsed / max(0.001, self.active_after)))
+                pygame.draw.circle(surface, danger_red, center, inner, 1)
+            label = "P-VALOR · PELIGRO" if not telegraph else "P-VALOR · PREPARANDO"
+            draw_text(surface, label, (center[0], center[1] - 4), 14, danger_red, center=True, shadow=True)
+            return
         if self.kind in {"probeta", "cultivo", "biomedicas_charco"}:
             if draw_sprite_frame(
                 surface,

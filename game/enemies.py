@@ -257,11 +257,19 @@ class Enemy:
         if self.confused:
             draw_text(surface, "?", (x + radius, y - radius), 14, COLORS["acento"], center=True, shadow=False)
 
+        # Resalte pulsante rojo + contorno oscuro para que enemigos no se pierdan sobre el GIF.
+        danger_red = (255, 48, 68)
+        pulse = int(math.sin(phase * 5) * 1.5)
+        pygame.draw.circle(surface, COLORS["sombra"], (x, y), radius + 5 + pulse, 1)
+        pygame.draw.circle(surface, danger_red, (x, y), radius + 3 + pulse, 1)
+
         bar_width = max(20, radius * 2)
-        bar_y = y - radius - 8
+        bar_y = y - radius - 10
+        bar_rect = pygame.Rect(x - bar_width // 2, bar_y, bar_width, 4)
         ratio = max(0.0, min(1.0, self.hp / self.max_hp))
-        pygame.draw.rect(surface, (12, 14, 24), pygame.Rect(x - bar_width // 2, bar_y, bar_width, 3))
-        pygame.draw.rect(surface, light, pygame.Rect(x - bar_width // 2, bar_y, int(bar_width * ratio), 3))
+        pygame.draw.rect(surface, (12, 14, 24), bar_rect)
+        pygame.draw.rect(surface, danger_red, pygame.Rect(bar_rect.left, bar_rect.top, int(bar_rect.width * ratio), bar_rect.height))
+        pygame.draw.rect(surface, COLORS["texto"], bar_rect, 1)
 
 
 def _draw_polygon(surface: pygame.Surface, color: tuple[int, int, int], points: list[tuple[int, int]]) -> None:

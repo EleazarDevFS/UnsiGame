@@ -289,20 +289,22 @@ class WaveGame:
             self.effects.spawn_floating(player.pos, "¡Escudo!", (150, 235, 255))
             play("powerup", 0.5)
         if not player.alive:
-            self._handle_death(player)
-        _ = source
+            self._handle_death(player, source)
 
-    def _handle_death(self, player: Player) -> None:
+    def _handle_death(self, player: Player, source: str = "") -> None:
+        killer = (source or "causa desconocida").strip() or "causa desconocida"
         # Reanimación de Medicina / Salud Pública: una sola vez por partida.
         if player.revive_available:
             player.revive_available = False
             player.revived_once = True
             player.revive()
             self.effects.spawn_burst(player.pos, player.career.color, 45, 240, 0.7)
-            self.effects.spawn_floating(player.pos, "¡Reanimación!", COLORS["curacion"], size=28)
+            self.effects.spawn_floating(player.pos + pygame.Vector2(0, -35), "¡Reanimación!", COLORS["curacion"], size=28)
             play("ally")
             return
-        self.effects.spawn_floating(player.pos, f"{player.name}: ¡reprobado...!", COLORS["peligro"])
+        player.death_source = killer
+        player.death_message = f"{player.name} murió por {killer}"
+        self.effects.spawn_floating(player.pos, player.death_message, COLORS["peligro"], size=18)
         if not any(other.alive for other in self.players):
             self.game_over = True
             self.won = False
