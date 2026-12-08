@@ -54,7 +54,7 @@ def _load_with_pillow(path: Path, output_size: tuple[int, int]) -> AnimatedGIF |
     try:
         with Image.open(path) as source:
             default_duration = float(source.info.get("duration", 120) or 120)
-            resampling = Image.Resampling.BILINEAR if hasattr(Image, "Resampling") else Image.BILINEAR
+            resampling = Image.Resampling.LANCZOS if hasattr(Image, "Resampling") else Image.LANCZOS
             for frame in ImageSequence.Iterator(source):
                 duration_ms = float(frame.info.get("duration", default_duration) or default_duration)
                 duration_ms = max(20.0, duration_ms)

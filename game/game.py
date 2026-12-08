@@ -865,15 +865,16 @@ class WaveGame:
         # Fondo retro por oleada.
         surface.fill(COLORS["fondo"])
         arena_shifted = self.arena.move(shake)
-        if not draw_animated_gif(surface, BACKGROUND_GIF_PATH, arena_shifted, self.elapsed, dim_alpha=45):
+        background_drawn = draw_animated_gif(surface, BACKGROUND_GIF_PATH, arena_shifted, self.elapsed, dim_alpha=45)
+        if not background_drawn:
             pygame.draw.rect(surface, COLORS["fondo2"], arena_shifted, border_radius=10)
+            grid_color = shift_color(COLORS["fondo2"], 12)
+            grid_spacing = 48
+            for x in range(self.arena.left, self.arena.right, grid_spacing):
+                pygame.draw.line(surface, grid_color, (x + shake[0], self.arena.top + shake[1]), (x + shake[0], self.arena.bottom + shake[1]), 1)
+            for y in range(self.arena.top, self.arena.bottom, grid_spacing):
+                pygame.draw.line(surface, grid_color, (self.arena.left + shake[0], y + shake[1]), (self.arena.right + shake[0], y + shake[1]), 1)
         pygame.draw.rect(surface, COLORS["panel_claro"], arena_shifted, 2, border_radius=10)
-        grid_color = shift_color(COLORS["fondo2"], 12)
-        grid_spacing = 48
-        for x in range(self.arena.left, self.arena.right, grid_spacing):
-            pygame.draw.line(surface, grid_color, (x + shake[0], self.arena.top + shake[1]), (x + shake[0], self.arena.bottom + shake[1]), 1)
-        for y in range(self.arena.top, self.arena.bottom, grid_spacing):
-            pygame.draw.line(surface, grid_color, (self.arena.left + shake[0], y + shake[1]), (self.arena.right + shake[0], y + shake[1]), 1)
 
         for zone in self.zones:
             zone.draw(surface, shake)
