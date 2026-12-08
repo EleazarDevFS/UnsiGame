@@ -28,6 +28,49 @@ def draw_scanlines(surface: pygame.Surface) -> None:
     surface.blit(overlay, (0, 0))
 
 
+def home_button_rect() -> pygame.Rect:
+    return pygame.Rect(SCREEN_WIDTH - 172, 18, 148, 34)
+
+
+def draw_home_button(surface: pygame.Surface) -> None:
+    rect = home_button_rect()
+    draw_panel(surface, rect, COLORS["panel"], COLORS["acento"], radius=6, width=1)
+    draw_text(surface, "INICIO", rect.center, 14, COLORS["acento"], center=True, bold=True, shadow=False)
+
+
+def home_confirm_dialog_rect() -> pygame.Rect:
+    return pygame.Rect(SCREEN_WIDTH // 2 - 240, SCREEN_HEIGHT // 2 - 82, 480, 164)
+
+
+def home_confirm_yes_rect() -> pygame.Rect:
+    panel = home_confirm_dialog_rect()
+    return pygame.Rect(panel.left + 28, panel.bottom - 54, 188, 34)
+
+
+def home_confirm_no_rect() -> pygame.Rect:
+    panel = home_confirm_dialog_rect()
+    return pygame.Rect(panel.right - 216, panel.bottom - 54, 188, 34)
+
+
+def draw_home_confirm(surface: pygame.Surface) -> None:
+    overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+    overlay.fill((12, 14, 24, 150))
+    surface.blit(overlay, (0, 0))
+
+    panel = home_confirm_dialog_rect()
+    draw_panel(surface, panel, COLORS["panel"], COLORS["acento"], radius=10, width=2)
+    draw_text(surface, "¿Quieres ir al inicio?", (panel.centerx, panel.top + 32), 28, COLORS["texto"], center=True, bold=True)
+    draw_text(surface, "Volverás a la pantalla principal.", (panel.centerx, panel.top + 66), 16, COLORS["texto_dim"], center=True)
+
+    yes_rect = home_confirm_yes_rect()
+    no_rect = home_confirm_no_rect()
+    draw_panel(surface, yes_rect, COLORS["fondo2"], COLORS["acento"], radius=6, width=2)
+    draw_text(surface, "SÍ, IR AL INICIO", yes_rect.center, 14, COLORS["acento"], center=True, bold=True, shadow=False)
+    draw_panel(surface, no_rect, COLORS["fondo2"], COLORS["panel_claro"], radius=6, width=1)
+    draw_text(surface, "CANCELAR", no_rect.center, 15, COLORS["texto"], center=True, bold=True, shadow=False)
+    draw_text(surface, "ENTER sí · ESC cancelar", (panel.centerx, panel.bottom - 10), 12, COLORS["texto_dim"], center=True, shadow=False)
+
+
 def draw_background(surface: pygame.Surface, elapsed: float = 0.0, accent: tuple[int, int, int] | None = None) -> None:
     accent_color = accent or COLORS["acento"]
     surface.fill(COLORS["fondo"])
@@ -65,7 +108,7 @@ def draw_loading(surface: pygame.Surface, elapsed: float, tip: str, progress: fl
 def _draw_ranking_table(surface: pygame.Surface, rect: pygame.Rect, scores: list[dict[str, Any]], title: str = "TOP 10") -> None:
     draw_panel(surface, rect, COLORS["panel"], COLORS["panel_claro"], radius=10)
     draw_text(surface, title, (rect.left + 14, rect.top + 12), 23, COLORS["acento"], bold=True)
-    draw_text(surface, "INICIALES", (rect.left + 24, rect.top + 43), 14, COLORS["texto_dim"], bold=True)
+    draw_text(surface, "JUGADOR / CARRERA", (rect.left + 24, rect.top + 43), 13, COLORS["texto_dim"], bold=True)
     draw_text(surface, "PUNTAJE", (rect.left + rect.width - 150, rect.top + 43), 14, COLORS["texto_dim"], bold=True)
     draw_text(surface, "OL.", (rect.left + rect.width - 68, rect.top + 43), 14, COLORS["texto_dim"], bold=True)
     y = rect.top + 65
@@ -77,12 +120,16 @@ def _draw_ranking_table(surface: pygame.Surface, rect: pygame.Rect, scores: list
             break
         if index < len(scores):
             entry = scores[index]
-            name = str(entry.get("name", entry.get("iniciales", "AAA")))
+            name = str(entry.get("name", entry.get("iniciales", entry.get("nombre", "Jugador"))) or "Jugador")
+            career = str(entry.get("career", entry.get("carrera", "")) or "").strip()
             score = int(entry.get("score", entry.get("puntos", 0)) or 0)
             wave = int(entry.get("wave", entry.get("oleada", 1)) or 1)
             color = COLORS["acento"] if index == 0 else COLORS["texto"]
+            player_label = f"{name} · {career}" if career else name
+            if len(player_label) > 44:
+                player_label = player_label[:41].rstrip() + "..."
         else:
-            name = "---"
+            player_label = "---"
             score = 0
             wave = 0
             color = COLORS["texto_dim"]
@@ -90,7 +137,7 @@ def _draw_ranking_table(surface: pygame.Surface, rect: pygame.Rect, scores: list
             pygame.draw.rect(surface, shift_color(COLORS["panel"], 5), pygame.Rect(rect.left + 8, y - 2, rect.width - 16, row_height - 2), border_radius=3)
         rank_color = RETRO_PALETTE[index % len(RETRO_PALETTE)] if index < len(scores) else COLORS["texto_dim"]
         draw_text(surface, f"{index + 1:02d}", (rect.left + 18, y + 2), 15, rank_color, bold=True)
-        draw_text(surface, name, (rect.left + 50, y + 1), 18, color, bold=index == 0)
+        draw_text(surface, player_label, (rect.left + 50, y + 1), 15, color, bold=index == 0)
         draw_text(surface, str(score if index < len(scores) else ""), (rect.left + rect.width - 153, y + 1), 17, color, right=False)
         draw_text(surface, str(wave if index < len(scores) else ""), (rect.left + rect.width - 55, y + 1), 16, COLORS["texto_dim"])
         y += row_height
@@ -173,7 +220,7 @@ def draw_gender(
         draw_sprite(surface, "informatica", gender, (rect.centerx, rect.centery + 22), 100, phase=elapsed, shield=selected)
         draw_text(surface, "Flechas / WASD + ENTER", (rect.centerx, rect.bottom - 45), 17, COLORS["texto_dim"], center=True)
         draw_text(surface, f"Jugador: {player_name}", (rect.centerx, rect.bottom - 20), 15, COLORS["texto_dim"], center=True)
-    draw_text(surface, "ENTER confirmar · ESC salir", (SCREEN_WIDTH // 2, 620), 19, COLORS["texto_dim"], center=True)
+    draw_text(surface, "ENTER confirmar · ESC / INICIO volver al inicio", (SCREEN_WIDTH // 2, 620), 19, COLORS["texto_dim"], center=True)
     if message:
         draw_text(surface, message, (SCREEN_WIDTH // 2, 665), 18, COLORS["acento"], center=True)
     draw_scanlines(surface)
@@ -224,7 +271,7 @@ def draw_career(
     draw_wrapped(surface, career.special_description, pygame.Rect(special_rect.left + 12, special_rect.top + 68, special_rect.width - 24, 64), 19, COLORS["texto"])
     draw_text(surface, f"Cooldown {career.special_cooldown:.0f}s · vida {career.max_hp} · velocidad {career.speed:.0f}", (special_rect.left + 12, special_rect.bottom - 18), 13, COLORS["texto_dim"])
 
-    draw_text(surface, "Flechas / WASD mover · ENTER elegir · ESC salir", (SCREEN_WIDTH // 2, 594), 19, COLORS["texto_dim"], center=True)
+    draw_text(surface, "Flechas / WASD mover · ENTER elegir · ESC / INICIO volver", (SCREEN_WIDTH // 2, 594), 19, COLORS["texto_dim"], center=True)
     draw_text(surface, f"Carrera {selected_index + 1}/{len(careers)}", (SCREEN_WIDTH - 55, SCREEN_HEIGHT - 32), 15, COLORS["texto_dim"], right=True)
     if not secrets_unlocked:
         draw_text(surface, "Posgrados ocultos: oleada 10 o código Konami", (55, SCREEN_HEIGHT - 32), 14, COLORS["texto_dim"])
@@ -233,17 +280,33 @@ def draw_career(
     draw_scanlines(surface)
 
 
-def _initials_editor(surface: pygame.Surface, rect: pygame.Rect, initials: list[str], active_slot: int) -> None:
-    slot_w = 74
-    start_x = rect.centerx - (slot_w * 3 + 16) // 2
-    for index in range(3):
-        slot = pygame.Rect(start_x + index * (slot_w + 8), rect.top, slot_w, rect.height)
-        selected = index == active_slot
-        draw_panel(surface, slot, COLORS["fondo2"], COLORS["acento"] if selected else COLORS["panel_claro"], radius=6, width=3 if selected else 1)
-        letter = initials[index] if index < len(initials) and initials[index] else "A"
-        draw_text(surface, letter, slot.center, 46, COLORS["acento"] if selected else COLORS["texto"], center=True, bold=True)
-        if selected:
-            pygame.draw.line(surface, COLORS["acento2"], (slot.left + 10, slot.bottom - 10), (slot.right - 10, slot.bottom - 10), 2)
+def _name_career_editor(
+    surface: pygame.Surface,
+    rect: pygame.Rect,
+    name: str,
+    career: str,
+    career_options: list[str],
+    career_index: int,
+    editing_career: bool,
+) -> None:
+    _ = career_index, career_options
+    name_rect = pygame.Rect(rect.left, rect.top, rect.width, 32)
+    career_rect = pygame.Rect(rect.left, rect.top + 42, rect.width, 32)
+
+    name_selected = not editing_career
+    draw_panel(surface, name_rect, COLORS["fondo2"], COLORS["acento"] if name_selected else COLORS["panel_claro"], radius=6, width=3 if name_selected else 1)
+    name_text = name if name else "Escribe tu nombre"
+    name_color = COLORS["texto"] if name else COLORS["texto_dim"]
+    draw_text(surface, name_text, (name_rect.left + 10, name_rect.top + 6), 18, name_color, bold=bool(name))
+    if name_selected:
+        cursor_x = min(name_rect.right - 12, name_rect.left + 10 + len(name) * 9)
+        pygame.draw.line(surface, COLORS["acento2"], (cursor_x, name_rect.top + 6), (cursor_x, name_rect.bottom - 7), 2)
+
+    career_selected = editing_career
+    draw_panel(surface, career_rect, COLORS["fondo2"], COLORS["acento"] if career_selected else COLORS["panel_claro"], radius=6, width=3 if career_selected else 1)
+    draw_text(surface, "<", (career_rect.left + 14, career_rect.centery - 9), 18, COLORS["acento"], bold=True)
+    draw_text(surface, ">", (career_rect.right - 14, career_rect.centery - 9), 18, COLORS["acento"], bold=True, right=True)
+    draw_text(surface, career or "Elige tu carrera", career_rect.center, 17, COLORS["texto"], center=True, bold=True)
 
 
 def draw_game_over(
@@ -252,8 +315,11 @@ def draw_game_over(
     *,
     score: int,
     wave: int,
-    initials: list[str],
-    active_slot: int = 0,
+    name: str,
+    score_career: str,
+    career_options: list[str],
+    career_index: int,
+    editing_career: bool = False,
     career: str = "",
     two_player: bool = False,
     won: bool = False,
@@ -280,19 +346,21 @@ def draw_game_over(
     draw_text(surface, f"Carrera: {career or 'Equipo'}", (stats.left + 22, stats.top + 127), 18, COLORS["texto_dim"])
     draw_text(surface, "2 jugadores" if two_player else "1 jugador", (stats.left + 22, stats.top + 154), 17, COLORS["texto_dim"])
 
-    editor_rect = pygame.Rect(stats.left + 20, stats.bottom + 34, stats.width - 40, 84)
-    draw_text(surface, "TUS 3 INICIALES", (stats.centerx, stats.bottom + 10), 20, COLORS["acento"], center=True, bold=True)
+    editor_rect = pygame.Rect(stats.left + 20, stats.bottom + 28, stats.width - 40, 88)
+    draw_text(surface, "TU NOMBRE Y CARRERA", (stats.centerx, stats.bottom + 8), 18, COLORS["acento"], center=True, bold=True)
     if not submitted:
-        _initials_editor(surface, editor_rect, initials, active_slot)
-        draw_text(surface, "A-Z · flechas · retroceso · ENTER", (stats.centerx, editor_rect.bottom + 12), 15, COLORS["texto_dim"], center=True)
+        _name_career_editor(surface, editor_rect, name, score_career, career_options, career_index, editing_career)
+        draw_text(surface, "TAB cambiar · flechas carrera · ENTER guardar", (stats.centerx, editor_rect.bottom + 7), 13, COLORS["texto_dim"], center=True)
     else:
-        name = "".join(initials[:3])
-        draw_text(surface, name, (stats.centerx, editor_rect.top + 24), 44, COLORS["acento2"], center=True, bold=True)
-        draw_text(surface, "¡Guardado en scores.json!", (stats.centerx, editor_rect.bottom + 4), 15, COLORS["curacion"], center=True)
+        saved_name = name or "Jugador"
+        saved_career = score_career or career or "Equipo"
+        draw_text(surface, saved_name, (stats.centerx, editor_rect.top + 12), 28, COLORS["acento2"], center=True, bold=True)
+        draw_text(surface, f"Carrera: {saved_career}", (stats.centerx, editor_rect.top + 45), 17, COLORS["texto"])
+        draw_text(surface, "¡Guardado en scores.json!", (stats.centerx, editor_rect.bottom - 8), 14, COLORS["curacion"], center=True)
 
     _draw_ranking_table(surface, rank_rect, ranking or [], "TOP 10 ACTUALIZADO" if submitted else "TOP 10")
-    hint = "ENTER volver al menú" if submitted else "ENTER guardar iniciales"
-    draw_text(surface, f"{hint} · R reinicio rápido", (SCREEN_WIDTH // 2, 620), 20, COLORS["acento"], center=True, bold=True)
+    hint = "ENTER / INICIO volver al inicio" if submitted else "ENTER guardar nombre y carrera"
+    draw_text(surface, f"{hint} · R reinicio rápido", (SCREEN_WIDTH // 2, 620), 18, COLORS["acento"], center=True, bold=True)
     draw_text(surface, message or "Gracias por jugar UnsiGame.", (SCREEN_WIDTH // 2, 670), 17, COLORS["texto_dim"], center=True)
     draw_scanlines(surface)
 

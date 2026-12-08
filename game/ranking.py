@@ -7,11 +7,19 @@ from typing import Any
 from .config import SCORES_FILE, read_json, write_json
 
 MAX_SCORES = 10
+MAX_NAME_LENGTH = 32
+MAX_CAREER_LENGTH = 60
+
+
+def normalize_name(value: str) -> str:
+    """Nombre libre, compacto y seguro para renderizar; no limita a iniciales."""
+    text = " ".join(str(value or "").replace("\r", " ").replace("\n", " ").split()).strip()
+    return (text or "Jugador")[:MAX_NAME_LENGTH]
 
 
 def normalize_initials(value: str) -> str:
-    letters = [ch for ch in value.upper() if "A" <= ch <= "Z"]
-    return "".join(letters[:3]).ljust(3, "A")
+    """Compatibilidad con llamadas antiguas; ya no trunca a tres iniciales."""
+    return normalize_name(value)
 
 
 def sanitize_entry(item: Any) -> dict[str, Any] | None:
@@ -23,12 +31,13 @@ def sanitize_entry(item: Any) -> dict[str, Any] | None:
     except (ValueError, TypeError, OverflowError):
         score = 0
         wave = 1
-    name = normalize_initials(str(item.get("name", item.get("iniciales", "AAA")) or "AAA"))
+    name = normalize_name(str(item.get("name", item.get("iniciales", item.get("nombre", "Jugador"))) or "Jugador"))
+    career = str(item.get("career", item.get("carrera", "")) or "").strip()[:MAX_CAREER_LENGTH]
     return {
         "name": name,
         "score": score,
         "wave": wave,
-        "career": str(item.get("career", item.get("carrera", "")) or "")[:60],
+        "career": career,
         "two_player": bool(item.get("two_player", item.get("dos_jugadores", False))),
         "won": bool(item.get("won", item.get("ganado", False))),
         "achievement": bool(item.get("achievement", item.get("aprobado_extraordinario", False))),
@@ -55,7 +64,7 @@ def save_scores(entries: list[dict[str, Any]], path: Path | None = None) -> None
 
 
 def add_score(
-    initials: str,
+    name: str,
     score: int,
     wave: int,
     career: str = "",
@@ -69,7 +78,7 @@ def add_score(
     entries = load_scores(destination)
     entry = sanitize_entry(
         {
-            "name": normalize_initials(initials),
+            "name": normalize_name(name),
             "score": max(0, int(score)),
             "wave": max(1, int(wave)),
             "career": career,

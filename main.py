@@ -23,6 +23,7 @@ from game.config import (
 )
 from game.game import PlayerSpec, WaveGame
 from game.ranking import (
+    MAX_NAME_LENGTH,
     add_score,
     grant_achievement,
     load_progress,
@@ -35,9 +36,14 @@ from game.screens import (
     draw_career,
     draw_game_over,
     draw_gender,
+    draw_home_button,
+    draw_home_confirm,
     draw_loading,
     draw_scanlines,
     draw_title,
+    home_button_rect,
+    home_confirm_no_rect,
+    home_confirm_yes_rect,
 )
 from game.sound import init_sound, play
 
@@ -99,9 +105,12 @@ class UnsiGame:
         self.final_won = False
         self.final_achievement = False
         self.final_two_player = False
-        self.initials = ["A", "A", "A"]
-        self.active_slot = 0
+        self.score_name = ""
+        self.score_career = ""
+        self.score_career_index = 0
+        self.score_editing_career = False
         self.submitted = False
+        self.confirm_home = False
         self.final_ranking = load_scores()
         self.prior_ranking = list(self.final_ranking)
 
@@ -138,6 +147,7 @@ class UnsiGame:
 
     def reset_to_title(self) -> None:
         self.state = TITLE_STATE
+        self.confirm_home = False
         self.idle_timer = 0.0
         self.wave_game = None
         self.message = ""
@@ -146,8 +156,23 @@ class UnsiGame:
         self.final_ranking = load_scores()
         play("select", 0.5)
 
+    def request_home(self) -> None:
+        """Pedir confirmación antes de volver al inicio; ESC y el botón comparten esta ruta."""
+        if self.state == TITLE_STATE:
+            return
+        self.confirm_home = True
+        play("select", 0.4)
+
+    def cancel_home(self) -> None:
+        self.confirm_home = False
+        play("select", 0.4)
+
+    def go_home(self) -> None:
+        self.reset_to_title()
+
     def shutdown(self) -> None:
         self.running = False
+        self.confirm_home = False
 
     # ---------- Selección y partida ----------
     def begin_selection(self, two_player: bool = False) -> None:
@@ -215,6 +240,7 @@ class UnsiGame:
 
     def quick_restart(self) -> None:
         """R: reinicio rápido. En menú vuelve al inicio; en partida reusa personajes."""
+        self.confirm_home = False
         play("confirm", 0.6)
         if self.state in {GAME, GAME_OVER} and self.last_selections:
             self.start_game(self.last_selections)
@@ -232,29 +258,52 @@ class UnsiGame:
         self.final_wave = max(1, int(game.wave))
         self.final_won = bool(game.won or game.victory)
         names = [player.career.name for player in game.players]
-        self.final_career = " + ".join(dict.fromkeys(names))[:60]
+        unique_names = list(dict.fromkeys(names))
+        self.final_career = " + ".join(unique_names)[:60]
         self.final_two_player = len(game.players) > 1
         # Logro: ganar con exactamente 1 de vida (o menos de 1 con vida interna fraccionaria, sin ser 0).
         self.final_achievement = self.final_won and any(0 < player.hp <= 1 for player in game.players if player.alive)
         if self.final_achievement:
             grant_achievement("aprobado_extraordinario")
-        self.initials = ["A", "A", "A"]
-        self.active_slot = 0
+        self.score_name = ""
+        self.score_career = unique_names[0] if unique_names else (self.final_career or "Equipo")
+        self.score_editing_career = False
+        options = self.score_career_options()
+        self.score_career_index = options.index(self.score_career) if self.score_career in options else 0
         self.submitted = False
         self.prior_ranking = load_scores()
         self.final_ranking = list(self.prior_ranking)
         self.state = GAME_OVER
         self.message = "¡Aprobado en extraordinario!" if self.final_achievement else ""
 
+    def score_career_options(self) -> list[str]:
+        options = [career.name for career in BASE_CAREERS]
+        options.extend(career.name for career in visible_careers(secrets_unlocked()) if career.name not in options)
+        if self.score_career and self.score_career not in options:
+            options.append(self.score_career)
+        return list(dict.fromkeys(options))
+
+    def _cycle_score_career(self, delta: int) -> None:
+        options = self.score_career_options()
+        if not options:
+            return
+        current = options.index(self.score_career) if self.score_career in options else self.score_career_index
+        self.score_career_index = (current + delta) % len(options)
+        self.score_career = options[self.score_career_index]
+        play("select", 0.4)
+
     def submit_score(self) -> None:
         if self.submitted:
             return
-        initials = "".join(self.initials[:3]).upper()
+        name = self.score_name.strip() or "Jugador"
+        score_career = self.score_career.strip() or self.final_career or "Equipo"
+        self.score_name = name
+        self.score_career = score_career
         self.final_ranking = add_score(
-            initials,
+            name,
             self.final_score,
             self.final_wave,
-            self.final_career,
+            score_career,
             two_player=self.final_two_player,
             won=self.final_won,
             achievement=self.final_achievement,
@@ -262,24 +311,42 @@ class UnsiGame:
         self.submitted = True
         play("confirm")
 
-    def _type_initial(self, letter: str) -> None:
-        if self.submitted:
+    def _append_score_name(self, text: str) -> None:
+        if self.submitted or self.score_editing_career or not text:
             return
-        letter = letter.upper()
-        if len(letter) == 1 and "A" <= letter <= "Z":
-            self.initials[self.active_slot] = letter
-            self.active_slot = min(2, self.active_slot + 1)
-            play("select", 0.4)
+        if len(self.score_name) >= MAX_NAME_LENGTH:
+            return
+        if text.isprintable():
+            self.score_name = (self.score_name + text)[:MAX_NAME_LENGTH]
 
     # ---------- Eventos ----------
     def handle_event(self, event: pygame.event.Event) -> None:
-        self.note_activity()
+        # Evaluar ATTRACT antes de note_activity(), que por sí sola vuelve al título.
+        if self.state == ATTRACT and not self.confirm_home:
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                self.request_home()
+                return
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and home_button_rect().collidepoint(event.pos):
+                self.request_home()
+                return
+
         if event.type == pygame.QUIT:
             self.shutdown()
             return
         if event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
             self.toggle_fullscreen()
             return
+
+        if self.confirm_home:
+            self._handle_confirm_home_event(event)
+            return
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.state != TITLE_STATE and home_button_rect().collidepoint(event.pos):
+                self.request_home()
+                return
+
+        self.note_activity()
         if event.type == pygame.MOUSEMOTION and self.wave_game is not None:
             self.wave_game.mouse_pos = pygame.Vector2(event.pos)
             self.wave_game.keyboard_only = False
@@ -305,7 +372,7 @@ class UnsiGame:
         if self.state == LOADING:
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    self.shutdown()
+                    self.request_home()
                 elif event.key in CONFIRM_KEYS:
                     self.state = TITLE_STATE
                     self.idle_timer = 0.0
@@ -324,6 +391,29 @@ class UnsiGame:
         if self.state == GAME:
             self._handle_game_key(event)
             return
+
+    def _handle_confirm_home_event(self, event: pygame.event.Event) -> None:
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if home_confirm_yes_rect().collidepoint(event.pos):
+                self.go_home()
+            elif home_confirm_no_rect().collidepoint(event.pos):
+                self.cancel_home()
+            return
+        if event.type == pygame.KEYDOWN:
+            key = event.key
+            if key in CONFIRM_KEYS or key == pygame.K_y:
+                self.go_home()
+            elif key == pygame.K_ESCAPE or key == pygame.K_n:
+                self.cancel_home()
+            return
+        if event.type == pygame.JOYBUTTONDOWN:
+            button = int(getattr(event, "button", -1))
+            if button in JOY_CONFIRM_BUTTONS:
+                self.go_home()
+            elif button in JOY_BACK_BUTTONS:
+                self.cancel_home()
+            return
+        # Mientras hay confirmación, no pasar eventos al juego ni a otras pantallas.
 
     def _handle_title_key(self, event: pygame.event.Event) -> None:
         if event.type != pygame.KEYDOWN:
@@ -373,7 +463,7 @@ class UnsiGame:
         if event.type != pygame.KEYDOWN:
             return
         if event.key == pygame.K_ESCAPE:
-            self.shutdown()
+            self.request_home()
             return
         if event.key in LEFT_KEYS or event.key in UP_KEYS:
             self.gender_index = (self.gender_index - 1) % 2
@@ -392,7 +482,7 @@ class UnsiGame:
         if event.type != pygame.KEYDOWN:
             return
         if event.key == pygame.K_ESCAPE:
-            self.shutdown()
+            self.request_home()
             return
         careers = self.careers
         if not careers:
@@ -415,7 +505,7 @@ class UnsiGame:
         if event.type != pygame.KEYDOWN or self.wave_game is None:
             return
         if event.key == pygame.K_ESCAPE:
-            self.reset_to_title()
+            self.request_home()
             return
         if event.key in MOVE_KEYS:
             self.wave_game.keyboard_only = True
@@ -432,46 +522,42 @@ class UnsiGame:
             return
         key = event.key
         if key == pygame.K_ESCAPE:
-            self.reset_to_title()
+            self.request_home()
             return
-        if key == pygame.K_r:
-            if self.submitted:
-                self.quick_restart()
-            else:
-                self._type_initial("R")
-            return
-        if self.submitted:
-            if key in CONFIRM_KEYS:
-                self.reset_to_title()
-                return
+        if key == pygame.K_r and self.submitted:
+            self.quick_restart()
             return
         if key in CONFIRM_KEYS:
-            self.submit_score()
+            if self.submitted:
+                self.request_home()
+            else:
+                self.submit_score()
             return
-        if key == pygame.K_LEFT:
-            self.active_slot = max(0, self.active_slot - 1)
+        if self.submitted:
             return
-        if key == pygame.K_RIGHT:
-            self.active_slot = min(2, self.active_slot + 1)
+        if key == pygame.K_TAB:
+            self.score_editing_career = not self.score_editing_career
+            play("select", 0.4)
             return
-        if key == pygame.K_UP:
-            current = self.initials[self.active_slot]
-            self.initials[self.active_slot] = "A" if current == "Z" else chr(ord(current) + 1)
+
+        if self.score_editing_career:
+            if key in {pygame.K_LEFT, pygame.K_UP}:
+                self._cycle_score_career(-1)
+                return
+            if key in {pygame.K_RIGHT, pygame.K_DOWN}:
+                self._cycle_score_career(1)
+                return
+            # En modo carrera no se edita el nombre; TAB vuelve al nombre.
             return
-        if key == pygame.K_DOWN:
-            current = self.initials[self.active_slot]
-            self.initials[self.active_slot] = "Z" if current == "A" else chr(ord(current) - 1)
-            return
+
         if key == pygame.K_BACKSPACE:
-            self.active_slot = max(0, self.active_slot - 1)
-            self.initials[self.active_slot] = "A"
+            self.score_name = self.score_name[:-1]
             return
         if key == pygame.K_SPACE:
+            self._append_score_name(event.unicode or " ")
             return
-        letter = event.unicode.upper() if event.unicode else pygame.key.name(key).upper()
-        if letter == "RETURN":
-            return
-        self._type_initial(letter[:1])
+        if event.unicode:
+            self._append_score_name(event.unicode[:1])
 
     def _handle_joystick_button(self, event: pygame.event.Event) -> None:
         button = int(getattr(event, "button", -1))
@@ -568,6 +654,8 @@ class UnsiGame:
             return
 
         if self.state == GAME:
+            if self.confirm_home:
+                return
             if self.wave_game is None:
                 self.reset_to_title()
                 return
@@ -622,19 +710,26 @@ class UnsiGame:
                 self.elapsed,
                 score=self.final_score,
                 wave=self.final_wave,
-                initials=self.initials,
-                active_slot=self.active_slot,
+                name=self.score_name,
+                score_career=self.score_career,
+                career_options=self.score_career_options(),
+                career_index=self.score_career_index,
+                editing_career=self.score_editing_career,
                 career=self.final_career,
                 two_player=self.final_two_player,
                 won=self.final_won,
                 submitted=self.submitted,
                 ranking=self.final_ranking if self.submitted else self.prior_ranking,
                 achievement=self.final_achievement,
-                message=self.message or ("¡Guardado!" if self.submitted else "Escribe tus 3 iniciales."),
+                message=self.message or ("¡Guardado!" if self.submitted else "Escribe tu nombre y elige tu carrera."),
             )
         else:
             draw_title(screen, self.elapsed, load_scores(), secrets_unlocked=secrets_unlocked())
 
+        if self.state != TITLE_STATE:
+            draw_home_button(screen)
+        if self.confirm_home:
+            draw_home_confirm(screen)
         pygame.display.flip()
 
     def run(self) -> None:
