@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "name": "AAA",
+    "score": 3117,
+    "wave": 4,
+    "career": "Administración Pública",
+    "two_player": false,
+    "won": false,
+    "achievement": false
+  },
+  {
+    "name": "AAA",
+    "score": 1375,
+    "wave": 3,
+    "career": "Gobierno y Desarrollo Municipal",
+    "two_player": false,
+    "won": false,
+    "achievement": false
+  }
+]

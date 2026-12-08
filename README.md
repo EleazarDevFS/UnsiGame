@@ -11,7 +11,7 @@ Arcade top-down retro por oleadas para una kermés universitaria. El objetivo es
 
 ## Instalación
 
-Requiere **Python 3.10+** y el único paquete `pygame`.
+Requiere **Python 3.10+**, `pygame` y `Pillow`.
 
 ### Linux / macOS · scripts incluidos
 

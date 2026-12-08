@@ -9,9 +9,10 @@ from typing import Any
 import pygame
 
 from .allies import Ally, spawn_ally
+from .animated_gif import draw_animated_gif
 from .bosses import BossDialog, draw_ally_dialog, draw_boss_dialog, draw_boss_health, make_boss
 from .characters import draw_sprite
-from .config import COLORS, SCREEN_HEIGHT, SCREEN_WIDTH
+from .config import BASE_DIR, COLORS, SCREEN_HEIGHT, SCREEN_WIDTH
 from .effects import draw_panel, draw_text, shift_color
 from .enemies import Enemy, choose_enemy_type, make_enemy, spawn_position, steer_enemy
 from .player import Player
@@ -24,6 +25,7 @@ RNG = random.Random()
 FINAL_WAVE = 20
 POWERUP_DROP_CHANCE = 0.13
 ALLY_SPAWN_RANGE = (18.0, 32.0)
+BACKGROUND_GIF_PATH = BASE_DIR / "assets" / "sprites" / "fondo" / "unsis_fondo_preview.gif"
 
 
 @dataclass
@@ -863,7 +865,8 @@ class WaveGame:
         # Fondo retro por oleada.
         surface.fill(COLORS["fondo"])
         arena_shifted = self.arena.move(shake)
-        pygame.draw.rect(surface, COLORS["fondo2"], arena_shifted, border_radius=10)
+        if not draw_animated_gif(surface, BACKGROUND_GIF_PATH, arena_shifted, self.elapsed, dim_alpha=45):
+            pygame.draw.rect(surface, COLORS["fondo2"], arena_shifted, border_radius=10)
         pygame.draw.rect(surface, COLORS["panel_claro"], arena_shifted, 2, border_radius=10)
         grid_color = shift_color(COLORS["fondo2"], 12)
         grid_spacing = 48
