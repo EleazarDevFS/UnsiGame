@@ -165,7 +165,7 @@ class WaveGame:
                 self.boss.max_hp = int(self.boss.max_hp * (1.0 + hp_bonus * 0.7))
                 self.boss.hp = self.boss.max_hp
                 self.boss.speed *= (1.0 + speed_bonus * 0.5)
-                self.boss.contact_damage = max(self.boss.contact_damage, 1) + (1 if self.path_stage == "doctorado" else 0)
+                self.boss.attack_rate = max(0.6, self.boss.attack_rate * (0.9 if self.path_stage == "maestria" else 0.8))
             name = self.boss.display_name() if self.boss else "Jefe"
             phrase = self.boss.phrase if self.boss else "..."
             self.boss_dialog = BossDialog(name=name, phrase=phrase, timer=4.0, max_timer=4.0, kind="boss")
