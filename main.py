@@ -10,7 +10,7 @@ import sys
 
 import pygame
 
-from game.characters import BASE_CAREERS, Career, visible_careers
+from game.characters import BASE_CAREERS, Career, doctorates, masters, visible_careers
 from game.config import (
     CONSEJOS_SEMESTRE,
     COLORS,
@@ -39,6 +39,8 @@ from game.screens import (
     draw_home_button,
     draw_home_confirm,
     draw_loading,
+    draw_path_choice,
+    draw_postgrad_career,
     draw_scanlines,
     draw_title,
     home_button_rect,
@@ -54,6 +56,8 @@ CAREER = "career"
 GAME = "game"
 GAME_OVER = "game_over"
 ATTRACT = "attract"
+PATH_CHOICE = "path_choice"
+POSTGRAD_CAREER = "postgrad_career"
 
 CONFIRM_KEYS = {pygame.K_RETURN, pygame.K_KP_ENTER}
 LEFT_KEYS = {pygame.K_LEFT, pygame.K_a}
@@ -97,6 +101,12 @@ class UnsiGame:
         self.gender_index = 0
         self.career_index = 0
         self.wave_game: WaveGame | None = None
+        # Progresión académica (maestría/doctorado/chambear).
+        self.path_choice_index = 0
+        self.path_choice_options: list[tuple[str, str]] = []
+        self.path_choice_title = ""
+        self.path_choice_prompt = ""
+        self.postgrad_stage = "maestria"  # maestria | doctorado
 
         # Resultado para Game Over / ranking.
         self.final_score = 0
@@ -243,12 +253,102 @@ class UnsiGame:
         """R: reinicio rápido. En menú vuelve al inicio; en partida reusa personajes."""
         self.confirm_home = False
         play("confirm", 0.6)
-        if self.state in {GAME, GAME_OVER} and self.last_selections:
+        if self.state in {GAME, GAME_OVER, PATH_CHOICE, POSTGRAD_CAREER} and self.last_selections:
             self.start_game(self.last_selections)
-        elif self.state in {GAME, GAME_OVER}:
+        elif self.state in {GAME, GAME_OVER, PATH_CHOICE, POSTGRAD_CAREER}:
             self.reset_to_title()
         else:
             self.reset_to_title()
+
+    def _open_path_choice(self, milestone: str) -> None:
+        self.path_choice_index = 0
+        if milestone == "career_complete":
+            self.path_choice_title = "¡Carrera terminada!"
+            self.path_choice_prompt = "Terminaste los 10 semestres. ¿Qué quieres hacer ahora?"
+            self.path_choice_options = [
+                ("maestria", "Hacer maestría"),
+                ("chambear", "Chambear"),
+            ]
+        elif milestone == "maestria_complete":
+            self.path_choice_title = "¡Maestría terminada!"
+            self.path_choice_prompt = "Ya acabaste la maestría. ¿Quieres seguir estudiando o ir a trabajar?"
+            self.path_choice_options = [
+                ("doctorado", "Hacer doctorado"),
+                ("chambear", "Chambear"),
+            ]
+        else:
+            # Fallback seguro.
+            self.path_choice_title = "Siguiente paso"
+            self.path_choice_prompt = "Elige tu siguiente camino."
+            self.path_choice_options = [("chambear", "Chambear")]
+        self.state = PATH_CHOICE
+        play("confirm")
+
+    def _apply_path_choice(self) -> None:
+        if not self.path_choice_options:
+            return
+        choice = self.path_choice_options[self.path_choice_index][0]
+        if choice == "chambear":
+            self._end_game_job()
+            return
+        if choice in {"maestria", "doctorado"}:
+            self.postgrad_stage = choice
+            self.career_index = 0
+            self.state = POSTGRAD_CAREER
+            self.message = ""
+            play("confirm")
+            return
+
+    def postgrad_careers(self) -> list[Career]:
+        return masters() if self.postgrad_stage == "maestria" else doctorates()
+
+    def choose_postgrad_career(self, career_id: str) -> None:
+        if self.wave_game is None:
+            self.reset_to_title()
+            return
+        # Mantener género actual del jugador 1.
+        gender = self.active_gender
+        self.wave_game.continue_after_choice(stage=self.postgrad_stage, career_id=career_id, gender=gender)
+        # Actualizar selección guardada para reinicio rápido.
+        if self.last_selections:
+            self.last_selections[0]["career_id"] = career_id
+            self.last_selections[0]["gender"] = gender
+        self.state = GAME
+        self.message = ""
+        play("wave")
+
+    def _end_game_job(self) -> None:
+        """Final alternativo: te vas a chambear."""
+        if self.wave_game is None:
+            self.reset_to_title()
+            return
+        game = self.wave_game
+        game.milestone = None
+        game.game_over = True
+        game.won = True
+        game.victory = True
+        game.ending_kind = "chambear"
+        # Bono por terminar carrera/maestría y salir a trabajar.
+        game.score += 1500 if game.path_stage == "maestria" else 800
+        self.final_score = int(game.score)
+        self.final_wave = max(1, int(game.wave))
+        self.final_won = True
+        names = [player.career.name for player in game.players]
+        unique_names = list(dict.fromkeys(names))
+        self.final_career = " + ".join(unique_names)[:60]
+        self.final_two_player = len(game.players) > 1
+        self.final_death_summary = "Te graduaste y te fuiste a chambear. Final estable."
+        self.final_achievement = False
+        self.score_name = ""
+        self.score_career = unique_names[0] if unique_names else (self.final_career or "Equipo")
+        self.score_editing_career = False
+        options = self.score_career_options()
+        self.score_career_index = options.index(self.score_career) if self.score_career in options else 0
+        self.submitted = False
+        self.prior_ranking = load_scores()
+        self.final_ranking = list(self.prior_ranking)
+        self.state = GAME_OVER
+        self.message = "¡Te fuiste a chambear!"
 
     def _end_game(self) -> None:
         if self.wave_game is None:
@@ -391,6 +491,12 @@ class UnsiGame:
         if self.state == CAREER:
             self._handle_career_key(event)
             return
+        if self.state == PATH_CHOICE:
+            self._handle_path_choice_key(event)
+            return
+        if self.state == POSTGRAD_CAREER:
+            self._handle_postgrad_career_key(event)
+            return
         if self.state == GAME:
             self._handle_game_key(event)
             return
@@ -503,6 +609,48 @@ class UnsiGame:
             self.career_index = max(0, self.career_index - 4)
         elif event.key == pygame.K_PAGEDOWN:
             self.career_index = min(len(careers) - 1, self.career_index + 4)
+
+    def _handle_path_choice_key(self, event: pygame.event.Event) -> None:
+        if event.type != pygame.KEYDOWN:
+            return
+        if event.key == pygame.K_ESCAPE:
+            self.request_home()
+            return
+        if event.key == pygame.K_r:
+            self.quick_restart()
+            return
+        if not self.path_choice_options:
+            return
+        if event.key in LEFT_KEYS or event.key in UP_KEYS:
+            self.path_choice_index = (self.path_choice_index - 1) % len(self.path_choice_options)
+            play("select", 0.4)
+        elif event.key in RIGHT_KEYS or event.key in DOWN_KEYS:
+            self.path_choice_index = (self.path_choice_index + 1) % len(self.path_choice_options)
+            play("select", 0.4)
+        elif event.key in CONFIRM_KEYS:
+            self._apply_path_choice()
+
+    def _handle_postgrad_career_key(self, event: pygame.event.Event) -> None:
+        if event.type != pygame.KEYDOWN:
+            return
+        if event.key == pygame.K_ESCAPE:
+            self.request_home()
+            return
+        if event.key == pygame.K_r:
+            self.quick_restart()
+            return
+        careers = self.postgrad_careers()
+        if not careers:
+            return
+        self.career_index %= len(careers)
+        if event.key in LEFT_KEYS or event.key in UP_KEYS:
+            self.career_index = (self.career_index - 1) % len(careers)
+            play("select", 0.4)
+        elif event.key in RIGHT_KEYS or event.key in DOWN_KEYS:
+            self.career_index = (self.career_index + 1) % len(careers)
+            play("select", 0.4)
+        elif event.key in CONFIRM_KEYS:
+            self.choose_postgrad_career(careers[self.career_index].id)
 
     def _handle_game_key(self, event: pygame.event.Event) -> None:
         if event.type != pygame.KEYDOWN or self.wave_game is None:
@@ -663,6 +811,9 @@ class UnsiGame:
                 self.reset_to_title()
                 return
             self.wave_game.update(dt)
+            if self.wave_game.milestone and not self.wave_game.game_over:
+                self._open_path_choice(self.wave_game.milestone)
+                return
             if self.wave_game.game_over:
                 self._end_game()
             return
@@ -703,6 +854,26 @@ class UnsiGame:
                 secrets_unlocked=secrets_unlocked(),
                 player_number=self.player_number,
                 message=self.message,
+            )
+        elif self.state == PATH_CHOICE:
+            draw_path_choice(
+                screen,
+                self.elapsed,
+                title=self.path_choice_title,
+                prompt=self.path_choice_prompt,
+                options=[label for _, label in self.path_choice_options],
+                selected=self.path_choice_index,
+                wave=self.wave_game.wave if self.wave_game else 0,
+                stage=self.wave_game.path_stage if self.wave_game else "licenciatura",
+            )
+        elif self.state == POSTGRAD_CAREER:
+            draw_postgrad_career(
+                screen,
+                self.elapsed,
+                careers=self.postgrad_careers(),
+                selected_index=self.career_index,
+                gender=self.active_gender,
+                stage=self.postgrad_stage,
             )
         elif self.state == GAME and self.wave_game is not None:
             self.wave_game.draw(screen, self.wave_game.shake_offset)

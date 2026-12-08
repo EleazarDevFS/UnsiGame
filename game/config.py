@@ -54,6 +54,8 @@ SECRET_COLORS = {
     "maestria_planeacion_estrategica_municipal": (202, 125, 255),
     "maestria_salud_publica": (105, 232, 179),
     "doctorado_gobierno_electronico": (255, 238, 128),
+    "doctorado_ciencias_biomedicas": (120, 255, 210),
+    "doctorado_salud_publica": (255, 170, 140),
 }
 
 # Configuración por defecto. Los valores de jefes y aliados también se entregan
