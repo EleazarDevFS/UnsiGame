@@ -97,6 +97,26 @@ class WaveGame:
         self.last_scorer = 0
         self.keyboard_only = True
         self.mouse_pos = pygame.Vector2(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
+        # Progresión académica.
+        self.path_stage = "licenciatura"  # licenciatura | maestria | doctorado
+        self.milestone: str | None = None  # career_complete | maestria_complete | job_complete
+        self.ending_kind = ""  # "" | "chambear" | "victory"
+        base_ids = {spec.career_id for spec in specs}
+        self.medicine_run = bool(base_ids) and base_ids.issubset({"medicina"})
+        self.starts_as_master = bool(base_ids) and all(str(cid).startswith("maestria_") for cid in base_ids)
+        self.starts_as_doctorate = bool(base_ids) and all(str(cid).startswith("doctorado_") for cid in base_ids)
+        if self.starts_as_master:
+            self.path_stage = "maestria"
+        elif self.starts_as_doctorate:
+            self.path_stage = "doctorado"
+        if self.medicine_run:
+            self.career_target_wave = 12
+        elif self.starts_as_doctorate:
+            self.career_target_wave = FINAL_WAVE
+        elif self.starts_as_master:
+            self.career_target_wave = 15
+        else:
+            self.career_target_wave = 10
         self._start_wave(1)
 
     def _create_players(self, specs: list[PlayerSpec]) -> list[Player]:
@@ -110,9 +130,22 @@ class WaveGame:
         return players
 
     # ---------- Oleadas ----------
+    def _stage_difficulty_bonus(self) -> tuple[float, float, int]:
+        """(hp_bonus, speed_bonus, extra_enemies) según etapa académica."""
+        if self.path_stage == "maestria":
+            return 0.55, 0.12, 6
+        if self.path_stage == "doctorado":
+            return 1.1, 0.20, 12
+        return 0.0, 0.0, 0
+
     def _start_wave(self, wave: int) -> None:
         self.wave = wave
-        self.wave_message = f"OLEADA {wave}"
+        stage_label = {
+            "licenciatura": "SEMESTRE",
+            "maestria": "MAESTRÍA",
+            "doctorado": "DOCTORADO",
+        }.get(self.path_stage, "OLEADA")
+        self.wave_message = f"{stage_label} {wave}"
         self.wave_banner_timer = 1.65
         self.spawn_timer = 0.0
         self.wave_spawn_queue = []
@@ -123,18 +156,26 @@ class WaveGame:
             # El progreso nunca debe impedir jugar; score/progress es opcional.
             pass
 
+        hp_bonus, speed_bonus, extra = self._stage_difficulty_bonus()
+
         if wave % 5 == 0:
             self.boss = make_boss(wave, self.arena)
-            name = self.boss.display_name()
-            phrase = self.boss.phrase
+            # Posgrado: jefes más duros.
+            if self.boss is not None and (hp_bonus or speed_bonus):
+                self.boss.max_hp = int(self.boss.max_hp * (1.0 + hp_bonus * 0.7))
+                self.boss.hp = self.boss.max_hp
+                self.boss.speed *= (1.0 + speed_bonus * 0.5)
+                self.boss.attack_rate = max(0.6, self.boss.attack_rate * (0.9 if self.path_stage == "maestria" else 0.8))
+            name = self.boss.display_name() if self.boss else "Jefe"
+            phrase = self.boss.phrase if self.boss else "..."
             self.boss_dialog = BossDialog(name=name, phrase=phrase, timer=4.0, max_timer=4.0, kind="boss")
             self.wave_message = f"JEFE: {name}"
             play("boss")
         else:
-            enemy_count = min(62, 7 + wave * 3)
-            hp_scale = 1.0 + min(1.8, (wave - 1) * 0.075)
-            speed_scale = 1.0 + min(0.48, (wave - 1) * 0.018)
-            self.spawn_interval = max(0.16, 0.55 - wave * 0.012)
+            enemy_count = min(72, 7 + wave * 3 + extra)
+            hp_scale = 1.0 + min(2.4, (wave - 1) * 0.075 + hp_bonus)
+            speed_scale = 1.0 + min(0.75, (wave - 1) * 0.018 + speed_bonus)
+            self.spawn_interval = max(0.12, 0.55 - wave * 0.012 - (0.04 if self.path_stage != "licenciatura" else 0.0))
             # Guardar escala en atributos para usarla al sacar de la cola.
             self._wave_hp_scale = hp_scale
             self._wave_speed_scale = speed_scale
@@ -161,28 +202,91 @@ class WaveGame:
         return not self.wave_spawn_queue and not self.enemies and self.boss is None
 
     def _finish_wave(self) -> None:
-        if self.wave >= FINAL_WAVE and self._wave_was_boss:
+        # Medicina: carrera completa en 12 semestres.
+        if self.medicine_run and self.wave >= 12:
             self._win()
             return
+
+        # No medicina: hitos de progresión académica.
+        if not self.medicine_run:
+            if self.path_stage == "licenciatura" and self.wave >= 10:
+                self._trigger_milestone("career_complete", "¡Carrera terminada!")
+                return
+            if self.path_stage == "maestria" and self.wave >= 15:
+                self._trigger_milestone("maestria_complete", "¡Maestría terminada!")
+                return
+            if self.path_stage == "doctorado" and self.wave >= FINAL_WAVE and self._wave_was_boss:
+                self._win()
+                return
+
         cleared_wave = self.wave
         self.victory_banner_timer = max(self.victory_banner_timer, 0.01)
         self.wave_delay = 1.45
-        self.wave_message = f"¡Oleada {cleared_wave} superada!"
+        self.wave_message = f"¡Semestre {cleared_wave} superado!"
         self.effects.spawn_floating(pygame.Vector2(self.arena.centerx, self.arena.centery), self.wave_message, COLORS["curacion"], size=30)
         if self.wave % 5 == 0:
             self.victory_banner_name = self.victory_banner_name or "Jefe"
             self.victory_banner_timer = 3.0
             self.effects.spawn_floating(pygame.Vector2(self.arena.centerx, self.arena.centery + 40), "¡Aprobado con 6!", COLORS["acento"], size=34)
-        _ = cleared_wave
 
     @property
     def _wave_was_boss(self) -> bool:
         return (self.wave % 5) == 0
 
+    def _trigger_milestone(self, milestone: str, message: str) -> None:
+        self.milestone = milestone
+        self.wave_delay = 0.0
+        self.wave_message = message
+        self.victory_banner_name = message
+        self.victory_banner_timer = 2.4
+        self.effects.spawn_floating(pygame.Vector2(self.arena.centerx, self.arena.centery), message, COLORS["acento"], size=30)
+        self.effects.spawn_burst(pygame.Vector2(self.arena.centerx, self.arena.centery), COLORS["acento"], 45, 240, 0.8)
+        play("victory")
+
+    def continue_after_choice(self, *, stage: str, career_id: str | None = None, gender: str | None = None) -> None:
+        """Continúa la partida tras elegir maestría/doctorado."""
+        if career_id:
+            from .characters import career_by_id
+            new_career = career_by_id(career_id)
+            for player in self.players:
+                player.career = new_career
+                if gender:
+                    player.gender = gender
+                # Mantener progreso de vida pero ajustar máximo al nuevo personaje.
+                old_ratio = player.hp / player.max_hp if player.max_hp else 1.0
+                player.max_hp = new_career.max_hp
+                player.hp = max(1, min(player.max_hp, math.ceil(player.max_hp * max(0.45, old_ratio))))
+                player.base_speed = new_career.speed
+                player.speed = new_career.speed
+                player.attack_cooldown = new_career.attack_cooldown
+                player.special_cooldown = new_career.special_cooldown
+                player.special_timer = min(player.special_timer, player.special_cooldown)
+                # Revive disponible si el nuevo personaje lo soporta.
+                if new_career.special_id == "reanimacion" and not player.revived_once:
+                    player.revive_available = True
+        self.path_stage = stage
+        self.milestone = None
+        self.wave_delay = 0.8
+        # Ajustar objetivo visual; la siguiente oleada avanza desde la actual.
+        next_wave = self.wave + 1
+        self.wave_message = "¡Nuevo camino!"
+        self.effects.spawn_floating(pygame.Vector2(self.arena.centerx, self.arena.centery), self.wave_message, COLORS["acento2"], size=28)
+        # Arrancar siguiente oleada tras delay.
+        self._pending_next_wave = next_wave
+        play("confirm")
+
     def _advance_wave(self) -> None:
         # Determinar si la oleada terminada era jefe antes de reiniciar boss.
-        if self.wave >= FINAL_WAVE and self.wave % 5 == 0:
+        if self.medicine_run and self.wave >= 12:
             self._win()
+            return
+        if (not self.medicine_run) and self.path_stage == "doctorado" and self.wave >= FINAL_WAVE and self.wave % 5 == 0:
+            self._win()
+            return
+        pending = getattr(self, "_pending_next_wave", None)
+        if pending is not None:
+            self._pending_next_wave = None
+            self._start_wave(pending)
             return
         next_wave = self.wave + 1
         self._start_wave(next_wave)
@@ -454,6 +558,21 @@ class WaveGame:
                     player_other.points_timer = max(player_other.points_timer, 8.0)
             self.effects.spawn_burst(center, color, 90, 350, 1.0)
             self.effects.add_shake(5)
+        elif special == "descubrimiento_doctoral":
+            self._area_damage(center, 260, player.career.damage * 2.6 * player.damage_multiplier, scorer, slow=2.5)
+            self.zones.append(DamageZone(center, radius=150, duration=6.0, dps=30, affects="enemies", color=color, kind="descubrimiento"))
+            player.heal(2)
+            player.invuln_timer = max(player.invuln_timer, 1.0)
+            self.effects.spawn_burst(center, color, 60, 280)
+        elif special == "protocolo_cero":
+            self.enemy_projectiles.clear()
+            for teammate in self.players:
+                if teammate.alive:
+                    teammate.hp = teammate.max_hp
+                    teammate.shield = True
+                    teammate.invuln_timer = max(teammate.invuln_timer, 2.0)
+            self._area_damage(center, 240, player.career.damage * 2.8 * player.damage_multiplier, scorer, slow=2.0, confused=1.5)
+            self.effects.spawn_burst(center, color, 70, 300)
         else:  # Crecimiento seguro para poderes personalizados.
             self._area_damage(center, 120, player.career.damage * player.damage_multiplier, scorer)
         return True
@@ -675,6 +794,9 @@ class WaveGame:
         self.elapsed += dt
         self.shake_offset = self.effects.update(dt)
         self._update_dialogs(dt)
+        if self.milestone is not None:
+            # Pausa suave mientras el menú de elección aparece en main.
+            return
 
         for player in self.players:
             player.update_timers(dt)
@@ -885,7 +1007,7 @@ class WaveGame:
                 self.allies.append(ally)
             self.ally_timer = RNG.uniform(*ALLY_SPAWN_RANGE)
 
-        if self._wave_clear() and self.wave_delay <= 0:
+        if self.milestone is None and self._wave_clear() and self.wave_delay <= 0:
             if self.wave % 5 == 0:
                 self.victory_banner_name = self.victory_banner_name or "Jefe"
                 self.victory_banner_timer = max(self.victory_banner_timer, 0.1)
@@ -951,7 +1073,8 @@ class WaveGame:
         # HUD superior. 
         hud = pygame.Rect(24, 12, SCREEN_WIDTH - 48, 104)
         draw_panel(surface, hud, COLORS["panel"], COLORS["panel_claro"], radius=8)
-        draw_text(surface, f"OLEADA {self.wave}", (hud.left + 14, hud.top + 13), 22, COLORS["acento"], bold=True)
+        stage_label = {"licenciatura": "SEM", "maestria": "MAESTRÍA", "doctorado": "DOCTORADO"}.get(self.path_stage, "OLEADA")
+        draw_text(surface, f"{stage_label} {self.wave}", (hud.left + 14, hud.top + 13), 22, COLORS["acento"], bold=True)
         draw_text(surface, f"PUNTAJE {int(self.score)}", (hud.centerx, hud.top + 14), 23, COLORS["texto"], center=True, bold=True)
         if self.combo > 1:
             draw_text(surface, f"COMBO {self.combo} ×{self.combo_multiplier}", (hud.right - 14, hud.top + 10), 19, COLORS["acento2"], right=True, bold=True)

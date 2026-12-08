@@ -278,10 +278,56 @@ SECRET_CAREERS: list[Career] = [
         max_hp=14,
         secret=True,
     ),
+    Career(
+        id="doctorado_ciencias_biomedicas",
+        name="Doctorado en Ciencias Biomédicas",
+        description="Investigación al límite: daño constante y resistencia brutal.",
+        color=SECRET_COLORS["doctorado_ciencias_biomedicas"],
+        accent=(220, 255, 240),
+        shape="hexagon",
+        attack="probetas",
+        attack_name="Probetas avanzadas",
+        special_name="Descubrimiento",
+        special_description="Zona masiva de daño y curación breve.",
+        special_id="descubrimiento_doctoral",
+        attack_cooldown=0.26,
+        special_cooldown=22.0,
+        speed=245.0,
+        damage=17,
+        max_hp=15,
+        secret=True,
+    ),
+    Career(
+        id="doctorado_salud_publica",
+        name="Doctorado en Salud Pública",
+        description="La defensa máxima del campus: cura, protege y castiga.",
+        color=SECRET_COLORS["doctorado_salud_publica"],
+        accent=(255, 235, 225),
+        shape="cross",
+        attack="frutas",
+        attack_name="Protocolo saludable",
+        special_name="Protocolo cero",
+        special_description="Cura total, escudo largo y daño en área.",
+        special_id="protocolo_cero",
+        attack_cooldown=0.28,
+        special_cooldown=22.0,
+        speed=240.0,
+        damage=16,
+        max_hp=16,
+        secret=True,
+    ),
 ]
 
 ALL_CAREERS = BASE_CAREERS + SECRET_CAREERS
 CAREER_BY_ID = {career.id: career for career in ALL_CAREERS}
+
+
+def masters() -> list[Career]:
+    return [career for career in SECRET_CAREERS if career.id.startswith("maestria_")]
+
+
+def doctorates() -> list[Career]:
+    return [career for career in SECRET_CAREERS if career.id.startswith("doctorado_")]
 
 GENDERS = [
     ("h", "Hombre"),
