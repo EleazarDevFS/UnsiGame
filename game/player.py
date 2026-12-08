@@ -221,7 +221,11 @@ class Player:
         ]
 
     def melee_targets_radius(self) -> float:
-        return 82.0 + (12.0 if self.damage_timer > 0 else 0.0)
+        base_radius = 82.0 + (12.0 if self.damage_timer > 0 else 0.0)
+        if self.career.id == "medicina":
+            # Estetoscopio con alcance ampliado sin perder el ataque en área.
+            return base_radius + 48.0
+        return base_radius
 
     def draw(
         self,

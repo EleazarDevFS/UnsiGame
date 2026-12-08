@@ -91,7 +91,7 @@ Todas las carreras tienen versión **hombre y mujer**, con color/forma diferente
 | **Enfermería** | Jeringas de juguete | **Botiquín**: recupera vida |
 | **Gobierno y Desarrollo Municipal** | Boletas / votos | **Mitin**: enemigos cercanos quedan confundidos |
 | **Informática** | Líneas de código rápidas | **Ctrl+Z**: borra proyectiles enemigos + invulnerable 2 s |
-| **Medicina** | Estetoscopio cuerpo a cuerpo en área | **Reanimación**: ayuda + permite revivir una vez por partida |
+| **Medicina** | Estetoscopio en área reducido + lanzamiento; alcance ampliado | **Reanimación**: ayuda + permite revivir una vez por partida |
 | **Nutrición** | Frutas | **Dieta balanceada**: más velocidad y daño 6 s |
 | **Odontología** | Pasta dental en abanico | **Limpieza profunda**: daño en área alrededor del jugador |
 

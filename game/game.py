@@ -560,9 +560,33 @@ class WaveGame:
             direction = target - player.pos
             if direction.length_squared():
                 player.facing = direction.normalize()
+        is_medicina = player.career.id == "medicina"
         amount = player.career.damage * player.damage_multiplier
+        if is_medicina:
+            amount *= 0.55
         radius = player.melee_targets_radius()
         self._area_damage(player.pos, radius, amount, player)
+
+        if is_medicina:
+            thrown_damage = player.career.damage * player.damage_multiplier * 0.70
+            direction_for_shot = player.facing.copy() if player.facing.length_squared() else pygame.Vector2(1, 0)
+            if direction_for_shot.length_squared():
+                direction_for_shot = direction_for_shot.normalize()
+            source_index = self.players.index(player) if player in self.players else -1
+            self.player_projectiles.append(
+                Projectile(
+                    pos=player.pos + direction_for_shot * (player.radius + 5),
+                    vel=direction_for_shot * 430.0,
+                    kind="medicina_estetoscopio",
+                    damage=thrown_damage,
+                    owner="player",
+                    radius=5,
+                    color=player.career.color,
+                    life=1.6,
+                    source_index=source_index,
+                )
+            )
+
         ring = pygame.Vector2(math.cos(player.phase * 8), math.sin(player.phase * 8)) * 12
         self.effects.spawn_burst(player.pos + ring, player.career.color, 8, 90, 0.25)
         animation_size = max(32, int(radius * 1.5))

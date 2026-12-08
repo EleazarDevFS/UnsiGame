@@ -9,7 +9,7 @@ import pygame
 
 from .config import BASE_DIR, CAREER_COLORS, SECRET_COLORS
 from .effects import mix_color, shift_color
-from .sprite_sheets import load_image
+from .sprite_sheets import draw_sprite_frame, load_image
 
 
 @dataclass(frozen=True)
@@ -136,12 +136,12 @@ BASE_CAREERS: list[Career] = [
     Career(
         id="medicina",
         name="Medicina",
-        description="Estetoscopio cuerpo a cuerpo en área.",
+        description="Estetoscopio en área reducido con lanzamiento y alcance ampliado.",
         color=CAREER_COLORS["medicina"],
         accent=(190, 230, 255),
         shape="circle",
         attack="estetoscopio",
-        attack_name="Estetoscopio",
+        attack_name="Estetoscopio + lanzamiento",
         special_name="Reanimación",
         special_description="Ayuda y permite revivir una vez por partida.",
         special_id="reanimacion",
@@ -293,6 +293,7 @@ _SPRITE_CACHE: dict[str, pygame.Surface | None] = {}
 SHIP_SPRITE_PATH = BASE_DIR / "assets" / "sprites" / "ship.png"
 V2_SPRITES_DIR = BASE_DIR / "assets" / "UnsiGame_sprites" / "sprites_48px"
 HEALTH_BAR_DIR = BASE_DIR / "assets" / "UnsiGame_sprites" / "barras_vida"
+MEDICINA_STETHOSCOPE_PATH = V2_SPRITES_DIR.parent / "proyectiles" / "medicina_estetoscopio.png"
 V2_CAREER_ALIASES = {
     "administracion_publica": "administracion",
     "ciencias_biomedicas": "biomedicas",
@@ -462,6 +463,18 @@ def draw_sprite(
     if sprite_image is not None:
         scaled = pygame.transform.scale(sprite_image, (size, size))
         surface.blit(scaled, scaled.get_rect(center=center))
+        if career.id == "medicina":
+            stethoscope_size = max(12, size // 3)
+            draw_sprite_frame(
+                surface,
+                MEDICINA_STETHOSCOPE_PATH,
+                (int(cx + half - 4), int(cy + 3)),
+                (stethoscope_size, stethoscope_size),
+                frames=2,
+                frame_w=64,
+                frame_h=64,
+                frame=0,
+            )
     else:
         base_color = shift_color(career.color, 18 if gender_key == "m" else -8)
         accent = career.accent
