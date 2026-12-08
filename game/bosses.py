@@ -65,6 +65,7 @@ class BossDialog:
     timer: float = 4.0
     max_timer: float = 4.0
     kind: str = "boss"  # boss / victory / ally
+    detail: str = ""
 
 
 @dataclass
@@ -290,6 +291,7 @@ class Boss:
                         active_after=0.72,
                         source_index=-1,
                         source_name=self.display_name(),
+                        non_lethal=self.id == "pvalor",
                     )
                 )
         elif attack == "bugs":
@@ -362,6 +364,7 @@ class Boss:
                             life=4.5,
                             color=self.color,
                             kind="fila",
+                            source_name=self.display_name(),
                         )
                     )
             else:
@@ -376,6 +379,7 @@ class Boss:
                             life=4.5,
                             color=self.color,
                             kind="fila",
+                            source_name=self.display_name(),
                         )
                     )
         else:
@@ -539,7 +543,12 @@ def draw_ally_dialog(surface: pygame.Surface, dialog: BossDialog, arena: pygame.
     name_x = box.left + 74
     draw_text(surface, "ALIADO", (tag_x, box.top + 7), 12, COLORS["acento"], bold=True)
     draw_text(surface, dialog.name, (name_x, box.top + 4), 15, COLORS["texto"], bold=True)
-    draw_text(surface, "Recibirás ayuda", (name_x, box.top + 24), 12, COLORS["texto_dim"])
+    help_detail = dialog.detail or dialog.phrase or "Recibirás ayuda"
+    if not help_detail.lower().startswith(("recibirás", "recibiras", "te ayudará", "te ayudara")):
+        help_detail = f"Recibirás ayuda · {help_detail}"
+    if len(help_detail) > 62:
+        help_detail = help_detail[:59].rstrip() + "..."
+    draw_text(surface, help_detail, (name_x, box.top + 24), 12, COLORS["texto_dim"])
 
     timer_track = pygame.Rect(box.left + 10, box.bottom - 7, box.width - 20, 3)
     pygame.draw.rect(surface, COLORS["sombra"], timer_track)

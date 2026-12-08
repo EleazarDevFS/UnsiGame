@@ -8,6 +8,7 @@ import pygame
 
 from .characters import Career, career_by_id, draw_health_bar, draw_sprite
 from .config import COLORS
+from .effects import draw_text
 from .projectiles import Projectile
 
 

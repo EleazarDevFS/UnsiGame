@@ -8,7 +8,7 @@ from typing import Any
 
 import pygame
 
-from .allies import Ally, spawn_ally
+from .allies import Ally, ally_help_description, spawn_ally
 from .animated_gif import draw_animated_gif
 from .bosses import BossDialog, draw_ally_dialog, draw_boss_dialog, draw_boss_health, make_boss
 from .characters import draw_sprite
@@ -26,6 +26,28 @@ FINAL_WAVE = 20
 POWERUP_DROP_CHANCE = 0.13
 ALLY_SPAWN_RANGE = (18.0, 32.0)
 BACKGROUND_GIF_PATH = BASE_DIR / "assets" / "sprites" / "fondo" / "unsis_fondo_preview.gif"
+KILL_COUNTER_ORDER = [
+    "examen_sorpresa",
+    "tarea_ultima_hora",
+    "bug",
+    "tramite_burocratico",
+    "sueno_7am",
+    "platica_larga",
+    "fila",
+    "proyector_dañado",
+    "jefe",
+]
+KILL_COUNTER_LABELS = {
+    "examen_sorpresa": "Examen",
+    "tarea_ultima_hora": "Tarea",
+    "bug": "Bug",
+    "tramite_burocratico": "Trámite",
+    "sueno_7am": "Sueño",
+    "platica_larga": "Plática",
+    "fila": "Fila",
+    "proyector_dañado": "Proyector",
+    "jefe": "Jefe",
+}
 
 
 @dataclass
@@ -71,6 +93,7 @@ class WaveGame:
         self.shake_offset = (0, 0)
         self.elapsed = 0.0
         self.total_kills = 0
+        self.kills_by_type: dict[str, int] = {}
         self.last_scorer = 0
         self.keyboard_only = True
         self.mouse_pos = pygame.Vector2(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
@@ -206,6 +229,7 @@ class WaveGame:
     def _kill_enemy(self, enemy: Enemy, scorer: Player | None = None) -> None:
         if enemy not in self.enemies:
             return
+        self.kills_by_type[enemy.type_id] = self.kills_by_type.get(enemy.type_id, 0) + 1
         self.enemies.remove(enemy)
         self._register_kill(scorer, enemy, enemy.score, enemy.pos)
         if RNG.random() < POWERUP_DROP_CHANCE:
@@ -254,6 +278,8 @@ class WaveGame:
             self.boss_dialog = BossDialog(name=boss_name, phrase="¡Aprobado con 6!", timer=3.2, max_timer=3.2, kind="victory")
             self.victory_banner_name = boss_name
             self.victory_banner_timer = 3.0
+            self.total_kills += 1
+            self.kills_by_type["jefe"] = self.kills_by_type.get("jefe", 0) + 1
             self.boss = None
             play("boss_defeat")
 
@@ -272,9 +298,16 @@ class WaveGame:
             self.boss.confused_timer = max(self.boss.confused_timer, confused)
             self._damage_boss(amount, scorer)
 
-    def hurt_player(self, player: Player, amount: float = 1, source: str = "") -> None:
+    def hurt_player(self, player: Player, amount: float = 1, source: str = "", *, non_lethal: bool = False) -> None:
         if not player.alive or amount <= 0:
             return
+        if non_lethal:
+            # P-Valor puede hacerte perder vida, pero no dejarte en cero por sí solo.
+            if player.hp <= 1.0:
+                return
+            amount = min(amount, max(0.0, player.hp - 1.0))
+            if amount <= 0:
+                return
         was_invulnerable = player.invuln_timer > 0
         had_shield = player.shield
         if was_invulnerable:
@@ -449,7 +482,14 @@ class WaveGame:
             player.invuln_timer = max(player.invuln_timer, 0.0)
         self.effects.spawn_burst(player.pos, color, 30, 180)
         self.effects.spawn_floating(player.pos, name, color, size=22)
-        self.ally_dialog = BossDialog(name=name, phrase=phrase, timer=3.0, max_timer=3.0, kind="ally")
+        self.ally_dialog = BossDialog(
+            name=name,
+            phrase=phrase,
+            timer=3.0,
+            max_timer=3.0,
+            kind="ally",
+            detail=ally_help_description(ally),
+        )
         play("ally")
 
     def _apply_powerup(self, player: Player, powerup: PowerUp) -> None:
@@ -709,6 +749,7 @@ class WaveGame:
                         radius=5,
                         color=enemy.color,
                         life=3.0,
+                        source_name=enemy.name,
                     )
                 )
                 enemy.attack_timer = 1.65 if not enemy.confused_timer else 2.5
@@ -766,7 +807,10 @@ class WaveGame:
                 if not player.alive:
                     continue
                 if (player.pos - projectile.pos).length() <= player.radius + projectile.radius:
-                    self.hurt_player(player, projectile.damage, source="proyectil enemigo")
+                    killer = projectile.source_name or "Proyectil enemigo"
+                    attack = projectile.kind.replace("_", " ") if projectile.kind else ""
+                    source = f"{killer} · {attack}" if attack else killer
+                    self.hurt_player(player, projectile.damage, source=source)
                     if projectile in self.enemy_projectiles:
                         self.enemy_projectiles.remove(projectile)
                     break
@@ -779,7 +823,10 @@ class WaveGame:
                     if zone.affects == "players":
                         for player in self.players:
                             if player.alive and (player.pos - zone.pos).length() <= zone.radius + player.radius:
-                                self.hurt_player(player, amount, source=zone.kind)
+                                kind_label = zone.kind.replace("_", " ")
+                                killer = zone.source_name or kind_label or "trampa"
+                                source = f"{killer} · {kind_label}" if zone.source_name and kind_label else killer
+                                self.hurt_player(player, amount, source=source, non_lethal=zone.non_lethal)
                     else:
                         scorer = self.players[0] if self.players else None
                         for enemy in list(self.enemies):
@@ -798,7 +845,10 @@ class WaveGame:
             for player in self.players:
                 if player.alive and wall.rect.colliderect(player.pos.x - player.radius, player.pos.y - player.radius, player.radius * 2, player.radius * 2):
                     if wall.kind == "fila":
-                        self.hurt_player(player, 1, source="fila")
+                        kind_label = wall.kind.replace("_", " ")
+                        killer = wall.source_name or kind_label or "fila"
+                        source = f"{killer} · {kind_label}" if wall.source_name and kind_label else killer
+                        self.hurt_player(player, 1, source=source)
                         # Empuje leve para esquivar muros móviles.
                         center = pygame.Vector2(wall.rect.center)
                         direction = player.pos - center
@@ -899,7 +949,7 @@ class WaveGame:
         self.effects.draw(surface, shake)
 
         # HUD superior. 
-        hud = pygame.Rect(24, 12, SCREEN_WIDTH - 48, 64)
+        hud = pygame.Rect(24, 12, SCREEN_WIDTH - 48, 104)
         draw_panel(surface, hud, COLORS["panel"], COLORS["panel_claro"], radius=8)
         draw_text(surface, f"OLEADA {self.wave}", (hud.left + 14, hud.top + 13), 22, COLORS["acento"], bold=True)
         draw_text(surface, f"PUNTAJE {int(self.score)}", (hud.centerx, hud.top + 14), 23, COLORS["texto"], center=True, bold=True)
@@ -907,6 +957,8 @@ class WaveGame:
             draw_text(surface, f"COMBO {self.combo} ×{self.combo_multiplier}", (hud.right - 14, hud.top + 10), 19, COLORS["acento2"], right=True, bold=True)
         else:
             draw_text(surface, "R reinicio", (hud.right - 14, hud.top + 17), 16, COLORS["texto_dim"], right=True)
+
+        self._draw_kill_counters(surface, hud)
 
         # Barras individuales + cooldown especial. 
         self._draw_player_status(surface, hud)
@@ -929,6 +981,22 @@ class WaveGame:
             draw_text(surface, self.victory_banner_name, (banner.centerx, banner.top + 58), 21, COLORS["texto"], center=True)
         if self.ally_dialog:
             draw_ally_dialog(surface, self.ally_dialog, self.arena)
+
+    def _draw_kill_counters(self, surface: pygame.Surface, hud: pygame.Rect) -> None:
+        """Contadores acumulados por tipo de enemigo + total de bajas."""
+        kills_by_type = getattr(self, "kills_by_type", {})
+        total_kills = max(self.total_kills, sum(kills_by_type.values()))
+        draw_text(surface, f"BAJAS {total_kills}", (hud.left + 14, hud.top + 42), 13, COLORS["peligro"], bold=True)
+        cell_w = (hud.width - 28) // 4
+        # Rejilla compacta de 4×3 para los 8 enemigos + jefe, con nombre corto + contador.
+        for index, type_id in enumerate(KILL_COUNTER_ORDER):
+            column = index % 4
+            row = index // 4
+            x = hud.left + 14 + column * cell_w
+            y = hud.top + 58 + row * 14
+            label = KILL_COUNTER_LABELS.get(type_id, type_id)
+            count = kills_by_type.get(type_id, 0)
+            draw_text(surface, f"{label} {count}", (x, y), 12, COLORS["texto"] if count else COLORS["texto_dim"])
 
     def _draw_player_status(self, surface: pygame.Surface, hud: pygame.Rect) -> None:
         """Barras de vida + especial compactas dentro del HUD superior."""

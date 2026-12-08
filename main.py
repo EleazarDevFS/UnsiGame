@@ -105,6 +105,7 @@ class UnsiGame:
         self.final_won = False
         self.final_achievement = False
         self.final_two_player = False
+        self.final_death_summary = ""
         self.score_name = ""
         self.score_career = ""
         self.score_career_index = 0
@@ -261,6 +262,8 @@ class UnsiGame:
         unique_names = list(dict.fromkeys(names))
         self.final_career = " + ".join(unique_names)[:60]
         self.final_two_player = len(game.players) > 1
+        deaths = [player.death_message or f"{player.name} murió por causa desconocida" for player in game.players if not player.alive]
+        self.final_death_summary = "; ".join(deaths)[:240]
         # Logro: ganar con exactamente 1 de vida (o menos de 1 con vida interna fraccionaria, sin ser 0).
         self.final_achievement = self.final_won and any(0 < player.hp <= 1 for player in game.players if player.alive)
         if self.final_achievement:
@@ -721,6 +724,7 @@ class UnsiGame:
                 submitted=self.submitted,
                 ranking=self.final_ranking if self.submitted else self.prior_ranking,
                 achievement=self.final_achievement,
+                death_summary=self.final_death_summary,
                 message=self.message or ("¡Guardado!" if self.submitted else "Escribe tu nombre y elige tu carrera."),
             )
         else:

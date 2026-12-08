@@ -326,6 +326,7 @@ def draw_game_over(
     submitted: bool = False,
     ranking: list[dict[str, Any]] | None = None,
     achievement: bool = False,
+    death_summary: str = "",
     message: str = "",
 ) -> None:
     draw_background(surface, elapsed, COLORS["peligro"] if not won else COLORS["acento"])
@@ -345,6 +346,15 @@ def draw_game_over(
     draw_text(surface, f"Oleada alcanzada: {wave}", (stats.left + 22, stats.top + 95), 24, COLORS["texto"])
     draw_text(surface, f"Carrera: {career or 'Equipo'}", (stats.left + 22, stats.top + 127), 18, COLORS["texto_dim"])
     draw_text(surface, "2 jugadores" if two_player else "1 jugador", (stats.left + 22, stats.top + 154), 17, COLORS["texto_dim"])
+    if death_summary:
+        draw_text(surface, "QUÉ LOS MATÓ", (stats.left + 22, stats.top + 181), 12, COLORS["peligro"], bold=True)
+        draw_wrapped(
+            surface,
+            death_summary,
+            pygame.Rect(stats.left + 22, stats.top + 196, stats.width - 44, 24),
+            12,
+            COLORS["texto"],
+        )
 
     editor_rect = pygame.Rect(stats.left + 20, stats.bottom + 28, stats.width - 40, 88)
     draw_text(surface, "TU NOMBRE Y CARRERA", (stats.centerx, stats.bottom + 8), 18, COLORS["acento"], center=True, bold=True)

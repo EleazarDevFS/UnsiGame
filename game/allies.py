@@ -136,6 +136,24 @@ def spawn_ally(bounds: pygame.Rect, rng: random.Random | None = None) -> Ally | 
     return Ally(config=config, pos=pos)
 
 
+def ally_help_description(ally: Ally) -> str:
+    """Explica de forma breve qué recibe el jugador y cómo ayuda el aliado."""
+    effect = ally.effect
+    duration = ally.duration
+    value = ally.value
+    if effect == "invulnerable":
+        return f"Invulnerabilidad {duration or 5.0:g} s."
+    if effect == "curacion_velocidad":
+        return f"Cura {value or 1:g} vida + velocidad {duration:g} s."
+    if effect == "curacion_total":
+        return "Vida completa; también cura +1 a aliados."
+    if effect == "doble_dano":
+        return f"Daño ×2 durante {duration or 10.0:g} s."
+    if effect == "escudo":
+        return "Escudo: bloquea el próximo golpe."
+    return ally.phrase or "Ayuda temporal."
+
+
 def choose_ally() -> dict[str, Any] | None:
     configs = load_allies()
     return RNG.choice(configs) if configs else None

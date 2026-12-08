@@ -195,6 +195,7 @@ class DamageZone:
     tick_interval: float = 0.25
     source_index: int = -1
     source_name: str = ""
+    non_lethal: bool = False
 
     def update(self, dt: float) -> bool:
         self.elapsed += dt
@@ -264,6 +265,7 @@ class MovingWall:
     color: tuple[int, int, int]
     kind: str = "fila"
     max_life: float = 5.0
+    source_name: str = ""
 
     def __post_init__(self) -> None:
         self.max_life = self.life
